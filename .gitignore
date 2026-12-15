@@ -32,3 +32,6 @@ desktop.ini
 
 # Graphify generated visualization and cache (local analysis output)
 graphify-out/
+tools/
+
+tools/
