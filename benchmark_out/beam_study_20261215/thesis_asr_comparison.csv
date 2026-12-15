@@ -1,0 +1,8 @@
+﻿Model,SourceFile,BeamSize,LoadSec,InferenceSec,RTF,SpeedX,PeakVRAM_MB,ReferenceCharacters,HypothesisCharacters,Substitutions,Deletions,Insertions,EditDistance,CER,CER_Percent,TermMatched,TermTotalInRef,TermRecall_Percent,EnglishMatched,EnglishTotalInRef,EnglishRecall_Percent
+Breeze INT8 (beam=1),benchmark_out\beam_study_20261215\breeze_int8_beam1.json,1,2.58,143.32,0.1609,6.22,2307,4337,4345,38,11,19,68,0.015679,1.57,24,24,100.0,10,12,83.33
+Breeze INT8 (beam=3),benchmark_out\beam_study_20261215\breeze_int8_beam3.json,3,2.42,196.48,0.2206,4.53,2339,4337,4348,41,11,22,74,0.017062,1.71,24,24,100.0,10,12,83.33
+Breeze INT8 (beam=5),benchmark_out\beam_study_20261215\breeze_int8_beam5.json,5,2.43,220.68,0.2477,4.04,2403,4337,4347,41,12,22,75,0.017293,1.73,24,24,100.0,10,12,83.33
+Breeze INT8 + Gemini 3-Layer,benchmark_out\breeze_int8_enhanced.json,,,,,,,4337,4331,87,14,8,109,0.025133,2.51,24,24,100.0,12,12,100.0
+Qwen3-ASR-0.6B,benchmark_out\qwen3_06b.json,,2078.47,359.23,0.4033,2.48,2247,4337,4308,177,40,11,228,0.052571,5.26,23,24,95.83,12,12,100.0
+Paraformer,results\paraformer_full_traditional.txt,,,,,,,4337,4304,199,50,17,266,0.061333,6.13,21,24,87.5,11,12,91.67
+SenseVoice,results\sensevoice_traditional.txt,,,,,,,4337,4293,210,71,27,308,0.071017,7.1,23,24,95.83,10,12,83.33

@@ -1,0 +1,79 @@
+{
+  "tool": "StudyMate Transcript Verification",
+  "version": "1.0.0",
+  "created_at": "2026-12-15T21:26:39",
+  "course_name": "商業智慧與 Power BI（資料視覺化）",
+  "audio": {
+    "file_name": "Thu_nghiem_16k.wav",
+    "path": "benchmark_out\\Thu_nghiem_16k.wav",
+    "sha256": "41c7b85bbf0bb92b61a13c648635d3b54732510023b25f7e4acb0f958ce8d686",
+    "duration_sec": 890.81
+  },
+  "opencc_config": "s2t",
+  "normalization_rules": [
+    "OpenCC(s2t) for comparison copy only",
+    "Unicode NFKC normalization",
+    "Lowercase ASCII letters for comparison matching",
+    "Strip whitespace and Unicode punctuation (category P) for comparison matching",
+    "Original transcripts are preserved unmodified"
+  ],
+  "anchor_source": "breeze",
+  "sources_with_timestamps": [
+    "breeze"
+  ],
+  "inferred_timestamp_count": 558,
+  "sources": {
+    "notebooklm": {
+      "provided": true,
+      "display_name": "NotebookLM",
+      "path": "results\\reference_powerbi.txt",
+      "sha256": "9c96542374fb1010226d9619d0df6f133c8ff6c11340af055467bf423c903cbb",
+      "has_timestamps": false,
+      "segment_count": 0,
+      "text_length": 5088,
+      "encoding_error": false,
+      "warnings": []
+    },
+    "breeze": {
+      "provided": true,
+      "display_name": "Breeze ASR",
+      "path": "benchmark_out\\breeze_int8.json",
+      "sha256": "7d220d7ed58d72ade86b34ee5cf6a19de71edf108fb2d03f2caa535b79876761",
+      "has_timestamps": true,
+      "segment_count": 280,
+      "text_length": 4482,
+      "encoding_error": false,
+      "warnings": []
+    },
+    "paraformer": {
+      "provided": true,
+      "display_name": "Paraformer",
+      "path": "results\\paraformer_full_traditional.txt",
+      "sha256": "6099cb22dcf18bf042feb844aa151f2e248d42b1eba16ae20463ee9043a78d3e",
+      "has_timestamps": false,
+      "segment_count": 0,
+      "text_length": 4351,
+      "encoding_error": false,
+      "warnings": []
+    }
+  },
+  "pairwise_similarity": {
+    "notebooklm_vs_breeze": 0.9718,
+    "notebooklm_vs_paraformer": 0.9501,
+    "breeze_vs_paraformer": 0.9663
+  },
+  "summary": {
+    "total_segments": 280,
+    "agreed_segments": 138,
+    "needs_review_segments": 143,
+    "glossary_hit_segments": 82,
+    "english_hit_segments": 56,
+    "category_counts": {
+      "all_agree": 138,
+      "two_agree_one_differs": 113,
+      "all_differ": 28,
+      "single_source_only": 0,
+      "insufficient_alignment": 1
+    }
+  }
+}

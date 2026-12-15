@@ -1,0 +1,281 @@
+﻿unit_id,start,end,timestamp_status,alignment_confidence,agreement_category,verification_status,needs_review,reasons,notebooklm_text,breeze_text,paraformer_text,english_terms,glossary_terms
+1,0.02,2.18,exact,0.731,two_agree_one_differs,pending,True,two_agree_one_differs; missing_or_extra_chars; english_mismatch,哈囉，大家好,哈囉大家好,hello大家好,hello,
+2,2.18,3.38,exact,1.0,all_agree,pending,False,,在今天的影片,在今天的影片,在今天的影片,,
+3,3.38,7.38,exact,0.928,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; english_mismatch; glossary_term_mismatch,我打算和大家聊聊 Power BI 這套商務分析軟體,我打算和大家聊聊 Power BI 這套商務分析軟體,我打算和大家聊聊炮BI這套商務分析軟體,Power BI; BI,Power BI
+4,7.38,12.14,exact,0.834,all_differ,pending,True,all_differ; possible_homophone; repetition,它可以將龐大的數據資料 轉換成美觀易用的互動式圖表,它可以將龐大的資料資料轉換成每關應用的互動式圖表,它可以將龐大的資料資料轉換成美觀易用的互動式圖表,,
+5,12.14,16.7,exact,0.932,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,讓我們可以輕鬆地掌握 數據中所呈現的脈絡與趨勢,讓我們可以輕鬆的掌握資料中所呈現的脈絡與趨勢,讓我們可以輕鬆的掌握資料中所呈現的脈絡與趨勢,,
+6,16.7,19.78,exact,1.0,all_agree,pending,False,,如果你的電腦中沒有安裝這套軟體的話,如果你的電腦中沒有安裝這套軟體的話,如果你的電腦中沒有安裝這套軟體的話,,
+7,19.78,23.14,exact,0.975,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,你可以打開瀏覽器前往 Power BI 的首頁,你可以開啟瀏覽器前往 Power BI 的首頁,你可以開啟瀏覽器前往power BI的首頁,Power BI,Power BI
+8,23.14,24.66,exact,0.916,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,點擊「免費開始」,點選免費開始,點選免費開始,,
+9,24.66,27.18,exact,1.0,all_agree,pending,False,,就可以將它下載到自己的電腦,就可以將它下載到自己的電腦,就可以將它下載到自己的電腦,,
+10,27.18,28.26,exact,1.0,all_agree,pending,False,,安裝完畢之後,安裝完畢之後,安裝完畢之後,,
+11,28.26,30.58,exact,0.885,two_agree_one_differs,pending,True,two_agree_one_differs; missing_or_extra_chars; english_mismatch; glossary_term_mismatch,我們可以直接啟動 Power BI,我們可以直接啟動 Power BI,我們可以直接啟動炮BI,Power BI; BI,Power BI
+12,30.58,34.3,exact,0.969,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,並且點擊「取得資料」進入到下一個頁面,並且點選取得資料進入到下一個頁面,並且點選取得資料進入到下一個頁面,,
+13,34.3,37.62,exact,0.921,all_differ,pending,True,all_differ; possible_homophone,Power BI 支援多種類型的資料庫來源,Power BI 支援多種型別的資料庫來源,power BI資源多種型別的資料庫來源,Power BI,Power BI
+14,37.62,41.58,exact,0.978,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,而今天我打算以大家最熟悉的 Excel 做為範例,而今天我打算以大家最熟悉的 Excel 作為範例,而今天我打算以大家最熟悉的excel作為範例,Excel,
+15,41.58,43.38,exact,1.0,all_agree,pending,False,,不過在匯入資料之前,不過在匯入資料之前,不過在匯入資料之前,,
+16,43.38,48.02,exact,1.0,all_agree,pending,False,,我會建議先針對 Excel 表格 做一個簡單的格式檢查,我會建議先針對 Excel 表格做一個簡單的格式檢查,我會建議先針對excel表格做一個簡單的格式檢查,Excel,
+17,48.02,52.18,exact,1.0,all_agree,pending,True,glossary_alias,檢查的重點 在於表格的四周不要有任何的合併欄位,檢查的重點在於表格的四周不要有任何的合併欄位,檢查的重點在於表格的四周不要有任何的合併欄位,,欄位; 合併儲存格
+18,52.18,53.9,exact,1.0,all_agree,pending,False,,像是日期群組,像是日期群組,像是日期群組,,
+19,53.9,55.3,exact,0.875,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,數值小計,數值小計,數值小記,,
+20,55.3,57.02,exact,1.0,all_agree,pending,False,,跨欄式標題等,跨欄式標題等,跨欄式標題等,,
+21,57.02,61.06,exact,1.0,all_agree,pending,False,,使整個表格看起來只是一份簡單的資料記錄,使整個表格看起來只是一份簡單的資料記錄,使整個表格看起來只是一份簡單的資料 記錄,,
+22,61.06,63.06,exact,1.0,all_agree,pending,False,,Power BI 在預設的情形下,Power BI 在預設的情形下,power BI在預設的情形下,Power BI,Power BI
+23,63.06,67.18,exact,1.0,all_agree,pending,False,,會將 Excel 的每一張工作表轉換成獨立的表格,會將 Excel 的每一張工作表轉換成獨立的表格,會將excel的每一張工作表轉換成獨立的表格,Excel,工作表
+24,67.18,69.1,exact,1.0,all_agree,pending,False,,不過在第三張的工作表中,不過在第三張的工作表中,不過在第三張的工作表中,,工作表
+25,69.1,71.54,exact,1.0,all_agree,pending,False,,由於裡面有兩份不同的資料,由於裡面有兩份不同的資料,由於裡面有兩份不同的資料,,
+26,71.54,74.46,exact,1.0,all_agree,pending,False,,因此我們可以考慮將它們個別輸出,因此我們可以考慮將它們個別輸出,因此我們可以考慮將它們個別輸出,,
+27,74.46,77.46,exact,1.0,all_agree,pending,False,,利用「格式化為表格」這個指令,利用格式化為表格這個指令,利用格式化為表格這個指令,,
+28,77.46,79.14,exact,1.0,all_agree,pending,False,,按下「確定」,按下確定,按下確定,,
+29,79.14,82.82,exact,1.0,all_agree,pending,False,,同時為這個表格取一個容易辨識的名字,同時為這個表格取一個容易辨識的名字,同時為這個表格取一個容易辨識的名字,,
+30,82.82,84.9,exact,1.0,all_agree,pending,False,,如果你的表格範圍很大,如果你的表格範圍很大,如果你的表格範圍很大,,
+31,84.9,87.22,exact,1.0,all_agree,pending,False,,用滑鼠不容易框選的話,用滑鼠不容易框選的話,用滑鼠不容易框選的話,,
+32,87.22,89.9,exact,0.923,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; english_mismatch,你可以按住 Ctrl 和 Shift 鍵不放,你可以按住 control 和 shift 鍵不放,你可以按住CTRL和shift鍵不放,Ctrl; Shift; control,
+33,89.9,92.66,exact,1.0,all_agree,pending,False,,配合「右方向鍵」選取整列,配合右方向鍵選取整列,配合右方向鍵選取整列,,
+34,92.66,96.46,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,再點擊「下方向鍵」就可以全選整個表格[1],再點選下方向鍵就可以全選整個表格,再點選下方向鍵就可以全選整個表格,,
+35,96.46,100.26,exact,0.839,all_differ,pending,True,all_differ; possible_homophone; english_mismatch,接著我按下 Ctrl +T 叫出轉換對話框,接著我按下 control 加 t 叫出轉換對話方塊,接著我按下CTRL加t交出轉換對話方塊,Ctrl; T; control,
+36,100.26,102.06,exact,1.0,all_agree,pending,False,,按下「確定」,按下確定,按下確定,,
+37,102.06,104.62,exact,0.935,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,然後同樣替表格重新命名,然後同樣替表格重新命名,然後同樣定義表格重新命名,,
+38,104.62,107.78,exact,0.985,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,完畢後我們就可以將這些設定儲存起來,完畢後我們就可以將這些設定儲存起來,完畢後我們就可將這些設定儲存起來,,
+39,107.78,110.26,exact,1.0,all_agree,pending,False,,並且關閉 Excel 的程式,並且關閉 Excel 的程式,並且關閉excel的程式,Excel,
+40,110.26,113.22,exact,1.0,all_agree,pending,False,,OK，下一步我回到 Power BI 的介面,OK 下一步我回到 Power BI 的介面,OK下一步我回到power BI的介面,OK; Power BI,Power BI
+41,113.22,115.94,exact,0.969,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,確認資料庫的類型為 Excel 之後,確認資料庫的型別為 Excel 之後,確認資料庫的型別為excel之後,Excel,
+42,115.94,119.54,exact,0.97,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,按下「連接」來選取剛才的 Excel 檔案,按下連線來選取剛才的 Excel 檔案,按下連線來選取剛才的excel檔案,Excel,
+43,119.54,123.22,exact,1.0,all_agree,pending,False,,此時 Power BI 會列出檔案中可供匯入的資料,此時 Power BI 會列出檔案中可供匯入的資料,此時power BI會列出檔案中可供匯入的資料,Power BI,Power BI
+44,123.22,127.22,exact,0.948,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,其中前兩個項目 就是我們剛才所建立的表格,其中前兩個專案就是我們剛才所建立的表格,其中前兩個專案就是我們剛才所建立的表格,,
+45,127.22,131.42,exact,1.0,all_agree,pending,False,,而第三個工作表 裡面是重複的員工與門市資料,而第三個工作表裡面是重複的員工與門市資料,而第三個工作表裡面是重複的員工與門市資料,,工作表
+46,131.42,133.3,exact,1.0,all_agree,pending,False,,我們可以直接略過,我們可以直接略過,我們可以直接略過,,
+47,133.3,138.3,exact,0.979,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,而後面的「產品」和「銷售」工作表 則可以將它們一同勾選起來,而後面的產品和銷售工作表則可以將它們一同勾選起來,而後面的產品和銷售工作表則可以將他們一同勾選起來,,工作表
+48,138.3,141.42,exact,1.0,all_agree,pending,False,,此時，如果我們打算直接進行圖表的製作,此時如果我們打算直接進行圖表的製作,此時如果我們打算直接進行 圖表的製作,,
+49,141.42,143.08,exact,1.0,all_agree,pending,False,,則可以按下「載入」按鈕,則可以按下載入按鈕,則可以按下載入按鈕,,
+50,143.22,149.3,exact,0.982,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,或著，我們可以按下「轉換資料」 來針對這些表格做匯入前的最後檢查,或者我們可以按下轉換資料來針對這些表格做匯入前的最後檢查,或者我們可以按下轉換資料來針對這些表格做匯入前的最後檢查,,
+51,149.3,150.3,exact,1.0,all_agree,pending,False,,舉個例子，,舉個例子,舉個例子,,
+52,150.3,151.82,exact,1.0,all_agree,pending,False,,在「產品」這個頁面中,在產品這個頁面中,在產品這個頁面中,,
+53,151.82,154.58,exact,1.0,all_agree,pending,False,,我發現資料的欄標題跑到了第二列,我發現資料的欄標題跑到了第二列,我發現資料的欄標題跑到了第二列,,
+54,154.58,159.38,exact,1.0,all_agree,pending,False,,對此我們可以透過上方的這個按鈕 來修正標題的位置,對此我們可以透過上方的這個按鈕來修正標題的位置,對此我們可以透過上方的這個按鈕來修正標題的位置,,
+55,159.38,163.78,exact,1.0,all_agree,pending,False,,另外表格內如果有些欄位 在資料分析的過程中不會用到,另外表格內如果有些欄位在資料分析的過程中不會用到,另外表格內如果有些欄位在資料分析的過程中不會用到,,欄位
+56,163.78,166.38,exact,1.0,all_agree,pending,False,,我們也可以將它們直接刪除,我們也可以將它們直接刪除,我們也可以將它們直接刪除,,
+57,166.38,169.22,exact,1.0,all_agree,pending,False,,接著，我繼續切換到「員工」頁面,接著我繼續切換到員工頁面,接著我繼續切換到員工頁面,,
+58,169.22,172.98,exact,1.0,all_agree,pending,False,,這裡我打算將「實際」和「目標」業績 分成兩個欄位,這裡我打算將實際和目標業績分成兩個欄位,這裡我打算將 實際和目標業績分成兩個欄位,,欄位
+59,172.98,175.26,exact,0.945,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,以方便進行資料分析,以方便進行資料分析,一方便進行資料分析,,
+60,175.26,180.26,exact,0.967,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,因此我切換到「轉換」標籤 來開啟「分割資料行」的對話框,因此我切換到轉換標籤來開啟分割資料行的對話方塊,因此我切換到轉換標籤來開啟分割資料行的對話方塊,,
+61,180.26,184.02,exact,0.972,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,由於這些業績資料是以「斜線」做為分隔符號,由於這些業績資料是以斜線作為分隔符號,由於這些業績資料是以斜線作為分隔符號,,
+62,184.02,186.94,exact,0.923,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,所以我在下拉選單中選擇「自訂」,所以我在下拉選單中選擇自訂,所以我在下拉選單中選擇制定,,
+63,186.94,190.74,exact,0.986,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,並且輸入一個「斜線」就可以完成資料的分割[2],並且輸入一個斜線就可以完成資料的分割,並且輸入一個斜線就可以完成資料的分割,,
+64,190.74,196.22,exact,1.0,all_agree,pending,False,,最後，我針對標題欄連按兩下滑鼠左鍵 進行標題的重新命名,最後我針對標題欄連按兩下滑鼠左鍵進行標題的重新命名,最後我針對標題欄連按兩下滑鼠左鍵進行標題的重新命名,,
+65,196.22,198.1,exact,0.935,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,就可以將這個對話框關閉,就可以將這個對話方塊關閉,就可以將這個對話方塊關閉,,
+66,198.1,200.74,exact,0.875,two_agree_one_differs,pending,True,two_agree_one_differs; missing_or_extra_chars; english_mismatch; glossary_term_mismatch,進入 Power BI 的主要介面,進入 Power BI 的主要介面,進入炮BI的主要介面,Power BI; BI,Power BI
+67,200.74,202.26,exact,1.0,all_agree,pending,False,,Power BI 的操作介面,Power BI 的操作介面,power BI的操作介面,Power BI,Power BI
+68,202.26,204.66,exact,1.0,all_agree,pending,False,,其實與 Office 非常的接近,其實與 Office 非常的接近,其實與office非常的接近,Office,
+69,204.66,207.02,exact,1.0,all_agree,pending,False,,中間是我們建立圖表的地方,中間是我們建立圖表的地方,中間是我們建立圖表的地方,,
+70,207.02,210.74,exact,1.0,all_agree,pending,False,,而上面的工具面板則提供了各式各樣的功能,而上面的工具面板則提供了各式各樣的功能,而上面的工具面板則提供了各式各樣的功能,,
+71,210.74,214.38,exact,0.952,all_differ,pending,True,all_differ; possible_homophone,譬如這個區塊 可以讓我們繼續連結其它的資料庫,譬如這個區塊可以讓我們繼續連結其他的資料庫,譬如這個區塊可以讓我們繼續連線其他的資料庫,,
+72,214.38,216.82,exact,1.0,all_agree,pending,False,,如果已匯入的資料有任何的更新,如果已匯入的資料有任何的更新,如果已匯入的資料有任何的更新,,
+73,216.82,219.66,exact,0.933,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,像是 Excel 內有新的交易記錄,像是 Excel 內有新的交易記錄,像是excel內有新的交易內容,Excel,
+74,219.66,221.5,exact,0.959,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,那麼我們可以點擊「重新整理」,那麼我們可以點選重新整理,那麼我們可以點選重新整理,,
+75,221.5,224.98,exact,1.0,all_agree,pending,False,,使 Power BI 能夠取得新的資料內容,使 Power BI 能夠取得新的資料內容,使power BI能夠取得新的資料內容,Power BI,Power BI
+76,224.98,228.5,exact,1.0,all_agree,pending,False,,在左邊第二個標籤 是檢視資料表格的頁面,在左邊第二個標籤是檢視資料表格的頁面,在左邊第二個標籤是檢視資料表格的頁面,,資料表
+77,228.5,230.58,exact,1.0,all_agree,pending,False,,以及建立公式的地方,以及建立公式的地方,以及建立公式的地方,,
+78,230.58,231.66,exact,1.0,all_agree,pending,False,,而在第三頁,而在第三頁,而在第三頁,,
+79,231.66,234.5,exact,1.0,all_agree,pending,False,,我們可以看到資料表格之間的關聯,我們可以看到資料表格之間的關聯,我們可以看到資料表格之間的關聯,,資料表; 關聯
+80,234.5,235.54,exact,1.0,all_agree,pending,False,,透過這些關聯,透過這些關聯,透過這些關聯,,關聯
+81,235.54,239.14,exact,0.97,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,我們可以進行跨表格的交互查詢與計算,我們可以進行跨表格的互動查詢與計算,我們可以進行跨表格的互動查詢與計算,,
+82,239.14,243.22,exact,0.976,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,像是我們可以連結到「產品」表格 來查詢產品的單價,像是我們可以連結到產品表格來查詢產品的單價,像是我們可以連線到產品表格來查詢產品的單價,,
+83,243.22,246.98,exact,0.912,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,或是連結到「門市」表格來查詢門市的地址,或是連結到門市表格來查詢門市的地址,或是連線到門市表格來查詢門市的情形,,
+84,246.98,248.82,exact,1.0,all_agree,pending,False,,在預設的情形之下,在預設的情形之下,在預設的情形之下,,
+85,248.82,251.46,exact,1.0,all_agree,pending,False,,只要兩個表格有相同名稱的欄位,只要兩個表格有相同名稱的欄位,只要兩個表格有相同名稱的欄位,,欄位
+86,251.46,254.42,exact,0.972,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,Power BI 就會自動將它們連結起來,Power BI 就會自動將它們連結起來,power BI就會自動將它們連線起來,Power BI,Power BI
+87,254.42,258.06,exact,1.0,all_agree,pending,False,,而如果遇到表格之間 欄位名稱有不同的情形,而如果遇到表格之間欄位名稱有不同的情形,而如果遇到表格之間欄位名稱有不同的情形,,欄位
+88,258.06,260.3,exact,0.946,all_differ,pending,True,all_differ; possible_homophone,我們仍可透過滑鼠拖曳的方式,我們仍可以透過滑鼠拖曳的方式,我們仍可以透過滑鼠拖移的方式,,
+89,260.3,263.14,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,手動建立表格之間的連結,手動建立表格之間的連結,手動建立表格之間的連線,,
+90,263.14,266.62,exact,1.0,all_agree,pending,False,,OK，我們實際來看一個跨表格的計算範例,OK 我們實際來看一個跨表格的計算範例,OK我們實際來看一個跨表格的計算範例,OK,
+91,266.62,270.5,exact,1.0,all_agree,pending,False,,我切換到第二個標籤來開啟「銷售」資料表,我切換到第二個標籤來開啟銷售資料表,我切換到第二個標籤來開啟銷售資料表,,資料表
+92,270.5,276.86,exact,1.0,all_agree,pending,False,,這裡我打算將銷售的「數量」 乘上產品「單價」來計算出這筆交易的總金額,這裡我打算將銷售的數量乘上產品單價來計算出這筆交易的總金額,這裡我打算將銷售的數量乘上產品單價來計算出這筆交易的總金額,,
+93,276.86,279.82,exact,1.0,all_agree,pending,False,,不過由於單價欄是位於「產品」資料表,不過由於單價欄是位於產品資料表,不過由於單價欄是位於產品資料表,,資料表
+94,279.82,283.5,exact,0.987,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,因此我們得使用關聯的語法來完成這個公式[3],因此我們得使用關聯的語法來完成這個公式,因此我們得使用關聯的語法來完成這個公式,,關聯
+95,283.5,289.02,exact,1.0,all_agree,pending,False,,所以這裡的第一個步驟 是先到上方的功能區按下「新增資料行」,所以這裡的第一個步驟是先到上方的功能區按下新增資料行,所以這裡的第一個步驟是先到上方的功能區按下新增資料行,,新增資料行
+96,289.02,292.18,exact,0.982,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,新欄位的名稱我設定為「總金額」,新欄位的名稱我設定為總金額,新欄位的名稱我設定為 為總金額,,欄位
+97,292.18,295.9,exact,0.938,all_differ,pending,True,all_differ; possible_homophone; number_mismatch; english_mismatch,接著，我按下鍵盤的 R 來插入「關聯」語法,接著我按下鍵盤的 2 來插入關聯語法,接著我按下鍵盤的二來插入關聯語法,R,關聯
+98,295.9,299.58,exact,1.0,all_agree,pending,False,,並且從選單中呼叫產品表格的「單價」欄,並且從選單中呼叫產品表格的單價欄,並且從選單中呼叫產品表格的單價欄,,
+99,299.58,301.7,exact,0.95,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,然後我補上一個右括號,然後我補上一個右括號,然後我補上一個右掛號,,
+100,301.7,306.34,exact,1.0,all_agree,pending,False,,再輸入一個「乘號」 來將產品的「單價」乘上「數量」,再輸入一個乘號來將產品的單價乘上數量,再輸入一個乘號來將產品的單價乘上數量,,
+101,306.34,309.7,exact,1.0,all_agree,pending,False,,再按下 Enter 鍵就可以完成總金額的計算,再按下 enter 鍵就可以完成總金額的計算,再按下enter鍵就可以完成總金額的計算,Enter,
+102,309.7,314.02,exact,0.965,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,最後我們再替這些數值 加上「貨幣」的符號就 OK 囉,最後我們再替這些數值加上貨幣的符號就 ok 囉,最後我們再替這些數值加上貨幣的符號就OK了哦,OK,
+103,314.02,316.94,exact,1.0,all_agree,pending,False,,計算出每筆資料的交易金額之後,計算出每筆資料的交易金額之後,計算出每筆資料的交易金額之後,,
+104,316.94,321.5,exact,0.99,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,我們還可以繼續將整個欄位加總 以方便進行銷售的分析,我們還可以繼續將整個欄位加總以方便進行銷售的分析,我們還可以繼續將整個欄位加總以方便進行銷售的分 分析,,欄位; 加總
+105,321.5,325.02,exact,0.969,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,於是我到上方的功能區點擊「新增量值」,於是我到上方的功能區點選新增量值,於是我到上方的功能區點選新增量值,,新增量值
+106,325.02,327.92,exact,1.0,all_agree,pending,False,,名稱我指定為「銷售總額」,名稱我指定為銷售總額,名稱我指定為銷售總額,,銷售總額
+107,327.92,331.74,exact,0.975,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,然後我插入一個 大家很熟悉的 SUM（加總）函數,然後我插入一個大家很熟悉的 sum 加總函式,然後我插入一個大家很熟悉的sum加總函式,SUM,加總
+108,331.74,334.66,exact,0.909,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,加總的對象是「總金額」欄位,加總的物件是總金額欄位,加總的物件是總金額欄位,,欄位; 加總
+109,334.66,336.5,exact,1.0,all_agree,pending,False,,再補上一個右括號,再補上一個右括號,再補上一個右括號,,
+110,336.5,337.98,exact,1.0,all_agree,pending,False,,按下 Enter,按下 enter,按下enter,Enter,
+111,337.98,341.38,exact,1.0,all_agree,pending,False,,那麼計算的結果就會儲存在右側的面板中,那麼計算的結果就會儲存在右側的面板中,那麼計算的結果就會儲存在右側的面板中,,
+112,341.38,344.5,exact,1.0,all_agree,pending,False,,我同時也替它補上一個貨幣符號,我同時也替它補上一個貨幣符號,我同時也替它補上一個貨幣符號,,
+113,344.5,346.94,exact,1.0,all_agree,pending,False,,OK，做好這些預備工作之後,OK 做好這些預備工作之後,OK做好這些預備工作之後,OK,
+114,346.94,349.18,exact,1.0,all_agree,pending,False,,我們就可以進入到最有趣的部分,我們就可以進入到最有趣的部分,我們就可以進入到最有趣的部分,,
+115,349.18,351.86,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; glossary_term_mismatch,也就是視覺化圖表的建立,也就是視覺化圖表的建立,也就是視覺畫圖 表的建立,,視覺化
+116,351.86,355.26,exact,1.0,all_agree,pending,False,,目前我們看到的頁面是一個純白色的背景,目前我們看到的頁面是一個純白色的背景,目前我們看到的頁面是一個純白色的背景,,
+117,355.26,357.86,exact,1.0,all_agree,pending,False,,如果你希望能夠做點簡單的美化,如果你希望能夠做點簡單的美化,如果你希望能夠做點簡單的美化,,
+118,357.86,359.98,exact,0.945,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,你可以打開「格式」面板,你可以開啟格式面板,你可以開啟格式面板,,
+119,359.98,364.34,exact,1.0,all_agree,pending,False,,展開「頁面背景」的區塊 來指定你想要的背景顏色,展開頁面背景的區塊來指定你想要的背景顏色,展開頁面背景的區塊來指定你想要的背景顏色,,
+120,364.34,367.06,exact,1.0,all_agree,pending,False,,底下則可以指定顏色的透明度,底下則可以指定顏色的透明度,底下則可以指定顏色的透明度,,
+121,367.06,371.42,exact,0.976,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,甚至我們也可以使用自己喜歡的圖片 來做為背景,甚至我們也可以使用自己喜歡的圖片來作為背景,甚至我們也可以使用自己喜歡的圖片來作為背景,,
+122,371.42,374.3,exact,1.0,all_agree,pending,False,,另外，為了方便操作圖表之間的對齊,另外為了方便操作圖表之間的對齊,另外為了方便操作圖表之間的對齊,,
+123,374.3,378.98,exact,1.0,all_agree,pending,False,,我切換到「檢視」標籤 來將背景格線設為顯示狀態,我切換到檢視標籤來將背景格線設為顯示狀態,我切換到檢視標籤來將背景格線設為顯示狀態,,
+124,378.98,381.78,exact,0.978,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,同時啟用格線貼齊的設定[4],同時啟用格線貼齊的設定,同時啟用格線貼齊的設定,,
+125,381.78,386.66,exact,0.979,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; glossary_term_mismatch,這裡我打算製作的第一個圖表 是大家耳熟能詳的直條圖,這裡我打算製作的第一個圖表是大家耳熟能詳的直條圖,這裡我打算製作的第一個圖表是大家耳熟能詳的紙條圖,,直條圖
+126,386.66,390.38,exact,0.941,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,建立的方式是先使用滑鼠點擊圖表類型,建立的方式是先使用滑鼠點選圖表型別,建立的方式是先使用滑鼠點選圖表型別,,
+127,390.38,391.9,exact,1.0,all_agree,pending,False,,再將要分析的資料,再將要分析的資料,再將要分析的資料,,
+128,391.9,395.26,exact,0.928,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,譬如「銷售總額」拖曳到「值」這個欄位,譬如銷售總額拖曳到值這個欄位,譬如銷售總額拖移到紙這個欄位,,欄位; 銷售總額
+129,395.26,398.98,exact,0.928,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,我們可以繼續在圖表內 加上其它想要分析的項目,我們可以繼續在圖表內加上其他想要分析的專案,我們可以繼續在圖表內加上其他想要分析的專案,,
+130,398.98,402.06,exact,0.929,all_differ,pending,True,all_differ; possible_homophone,譬如我將「銷售門市」拉到「軸」的區塊,譬如我將銷售門市拉到走的區塊,譬如我將銷售門式拉到走 的區塊,,
+131,402.06,404.98,exact,0.965,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,就可以看到所有門市的銷售業績,就可以看到所有門市的銷售業績,就可以看到所有門市的銷售頁績,,
+132,404.98,409.14,exact,0.953,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,圖表中的視覺元素 基本上都可以進行自訂的設計,圖表中的視覺元素基本上都可以進行自訂的設計,圖表中的視覺元素基本上都可以進行制定的設計,,
+133,409.14,412.42,exact,0.965,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,這些設置都統一歸類在「格式」標籤,這些設定都統一歸類在格式標籤,這些設定都統一歸類在格式標籤,,
+134,412.42,414.5,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,譬如在「資料色彩」的面板中,譬如在資料色彩的面板中,譬如在資料色彩的面板內,,
+135,414.5,416.94,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,我們可以更改直條的顏色,我們可以更改紙條的顏色,我們可以更改紙條的顏色,,
+136,416.94,420.46,exact,1.0,all_agree,pending,False,,而「資料標籤」也可以設為顯示或隱藏,而資料標籤也可以設為顯示或隱藏,而資料標籤也可以設為顯示或隱藏,,資料標籤
+137,420.46,423.18,exact,1.0,all_agree,pending,False,,另外在 X 軸和 Y 軸的面板內,另外在 x 軸和 y 軸的面板內,另外在x軸和y軸的面板內,X; Y,
+138,423.18,427.14,exact,0.95,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; glossary_term_mismatch,我們也可以選擇將多餘的座標軸標題關閉起來,我們也可以選擇將多餘的坐標軸標題關閉起來,我們也可以選擇將多餘的座標軸標題關閉起來,,坐標軸
+139,427.14,430.78,exact,0.916,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; english_mismatch; glossary_term_mismatch,Power BI 針對圖表提供了多種篩選工具,Power BI 針對圖表提供了多種篩選工具,泡BI針對圖表提供了多種篩選工具,Power BI; BI,Power BI
+140,430.78,431.46,exact,1.0,all_agree,pending,False,,比方說,比方說,比方說,,
+141,431.46,434.82,exact,0.97,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,如果今天我只想要看到部分門市的資料,如果我今天只想要看到部分門市的資料,如果我今天只想要看到部分門市的資料,,
+142,434.82,438.54,exact,0.97,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,那麼我可以到篩選面板內打開「門市」清單,那麼我可以到篩選面板內開啟門市清單,那麼我可以到篩選面板內開啟門市清單,,
+143,438.54,441.38,exact,0.844,all_differ,pending,True,all_differ; possible_homophone,將要隱藏的項目取消打勾,將要隱藏的專案取消打勾,將要隱藏的專案取取消勾鉤,,
+144,441.38,443.26,exact,0.834,all_differ,pending,True,all_differ; possible_homophone,至於數值類型的資料,至於數值型別的資料,至數數值型別資資料,,
+145,443.26,448.7,exact,0.99,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,我們也可以設定「大於」或「小於」等條件 來進行銷售業績的分析,我們也可以設定大於或小於等條件來進行銷售業績的分析,們也可以設定大於或小於等條件來進行銷售業績的分析,,
+146,448.7,451.22,exact,0.846,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,如果要清除已套用的篩選條件,如果要清楚以套用的篩選條件,如果要清除已套用的篩選條件,,
+147,451.22,454.7,exact,0.938,all_differ,pending,True,all_differ; possible_homophone,則可以點擊面板右上角的橡皮擦圖示,則可以點選面板右上角的橡皮擦圖示,則可以點選面板右上角的橡皮擦圖式,,
+148,454.7,456.7,exact,1.0,all_agree,pending,False,,除了篩選面板之外,除了篩選面板之外,除了篩選面板之外,,
+149,456.7,460.64,exact,1.0,all_agree,pending,False,,Power BI 還有一個 可放在圖表頁面內的篩選工具,Power BI 還有一個可放在圖表頁面內的篩選工具,power BI還有一個可放在圖表頁面內的篩選工具,Power BI,Power BI
+150,460.64,463.32,exact,1.0,all_agree,pending,False,,叫做「交叉分析篩選器」,叫做交叉分析篩選器,叫做交叉分析篩選器,,篩選器; 交叉分析篩選器
+151,463.32,467.6,exact,0.978,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,它的使用方式 是將想要分析的欄位拖曳到面板之中,它的使用方式是將想要分析的欄位拖曳到面板之中,它的使用方式是將想要分析的欄位拖移到面板之中,,欄位
+152,467.6,471.12,exact,0.938,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,然後藉由勾選的方式來進行項目篩選,然後藉由勾選的方式來進行專案篩選,然後藉由勾選的方式來進行專案篩選,,
+153,471.12,474.36,exact,0.911,all_differ,pending,True,all_differ; possible_homophone,或著，我們也可以把「日期」當做篩選的條件,或者我們也可以把日期當作篩選的條件,或者我們也可以把日期當做篩選的條件,,
+154,474.36,476.64,exact,0.974,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,顯示模式則設為「之間」[5],顯示模式則設為之間,顯示模式則設為之間,,
+155,476.64,481.44,exact,0.9,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,於是我們就可以拖曳滑桿 來檢視這段期間的銷售業績,於是我們就可以拖曳滑桿來檢視這段期間的銷售業績,或是我們就可以拖移滑桿 解釋這段期間的銷售業績,,
+156,481.44,485.52,exact,0.974,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; glossary_term_mismatch,OK，接著我們來製作第二個圖表 「堆疊直條圖」,OK 接著我們來製作第二個圖表堆疊紙條圖,OK接著我們來製作第二個圖表堆疊紙條圖,OK,直條圖; 堆疊直條圖
+157,485.52,488.76,exact,1.0,all_agree,pending,False,,它的建立方式跟前一個圖表完全相同,它的建立方式跟前一個圖表完全相同,它的建立方式跟前一個圖表完全相同,,
+158,488.76,489.6,exact,1.0,all_agree,pending,False,,不過這一次,不過這一次,不過這一次,,
+159,489.6,492.92,exact,1.0,all_agree,pending,False,,我多放了一個產品欄到「圖例」這個區塊,我多放了一個產品欄到圖例這個區塊,我多放了一個產品欄到圖例這個區塊,,圖例
+160,492.92,496.96,exact,0.953,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,使我們可以在圖表內 檢視每一項產品所占的比重,使我們可以在圖表內檢視每一項產品所佔的比重,使我們可以在圖表內解釋每一項產品所佔的比重,,
+161,496.96,501.8,exact,0.966,all_differ,pending,True,all_differ; possible_homophone,另外，Power BI 針對日期類型的資料 有提供了層級切換的功能,另外 Power BI 針對日期型別的資料有提供了層級切換的功能,另外power BI針對日期型別的資料有提供的層級切換的功能,Power BI,Power BI
+162,501.8,507.52,exact,0.92,all_differ,pending,True,all_differ; possible_homophone; english_mismatch,因此我們可以透過右上角的按鈕 來將顯示調降為「季」 或是「月」,因此我們可以透過右上角的按鈕來將顯示調降為 G 或是越,因此我們可以透過右上角的按鈕來將顯示調降為績或是月,G,
+163,507.52,511.24,exact,0.944,all_differ,pending,True,all_differ; possible_homophone,點擊旁邊的上箭頭則可以將層級調升回來,點選旁邊的上箭頭則可以將層級調升回來,點選旁邊的上鍵 頭則可以將層級調升回來,,
+164,511.24,512.6,exact,1.0,all_agree,pending,False,,說到日期資料,說到日期資料,說到日期資料,,
+165,512.6,517.16,exact,0.981,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,就不能不提到另一個 常用來呈現時間演變與趨勢走向的圖表,就不能不提到另一個常用來呈現時間演變和趨勢走向的圖表,就不能不提到另一個常用來呈現時間演變和趨勢走向的圖表,,
+166,517.16,518.56,exact,1.0,all_agree,pending,False,,也就是「折線圖」,也就是折線圖,也就是折線圖,,折線圖
+167,518.56,521.52,exact,1.0,all_agree,pending,False,,我將「折線圖」新增到頁面之後,我將折線圖新增到頁面之後,我將折線圖新增到頁面之後,,折線圖
+168,521.52,524.28,exact,1.0,all_agree,pending,False,,同樣將「銷售總額」拉到「值」,同樣將銷售總額拉到值,同樣將銷售總額拉到值,,銷售總額
+169,524.28,526.68,exact,1.0,all_agree,pending,False,,再將「日期」拉到「軸」,再將日期拉到軸,再將日期拉到軸,,
+170,526.68,529.52,exact,0.917,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,日期的顯示層級則調降為「月」,日期的顯示層級則調降為越,日期的顯示層級則調降為月,,
+171,529.52,535.08,exact,0.905,all_differ,pending,True,all_differ; possible_homophone; english_mismatch; glossary_term_mismatch,此時我們會發現 Power BI 在呈現月份時 仍舊是以英文顯示,此時我們會發現 Power BI 在呈現月份時仍就是以英文顯示,此時我們會發現炮BI在呈現月份時仍舊是以英文顯示,Power BI; BI,Power BI
+172,535.08,538.0,exact,1.0,all_agree,pending,False,,由於不知道這個問題何時才會被修正,由於不知道這個問題何時才會被修正,由於不知道這個問題何時才會被修正,,
+173,538.0,540.08,exact,1.0,all_agree,pending,False,,所以我們不妨自救一下,所以我們不妨自救一下,所以我們 不妨自救一下,,
+174,540.08,542.4,exact,0.974,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,切換到「表格」檢視頁面 打,切換到表格檢視頁面,切換到表格檢視頁面,,
+175,542.4,546.68,exact,0.964,all_differ,pending,True,all_differ; possible_homophone,開「銷售」資料表 來自己建立一個中文月份的欄位,開啟銷售資料表來自己建立一個中文月份的欄位,開啟銷售資料表來自己建立一箇中文月份的欄位,,資料表; 欄位
+176,546.68,551.92,exact,0.957,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,這邊的第一步 是先按下「單引號」取得表格中的銷售日期,這邊的第一步是先按下單影號取得表格中的銷售日期,這邊的第一步是先按下單引號取得表格中的銷售日期,,
+177,551.92,556.32,exact,0.9,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; english_mismatch,然後我加上一個 MONTH 函數 來將日期轉換成月份,然後加上一個 mouse 函式來將日期轉換成月份,然後加上一個mouse函式來將日期轉換成月份,MONTH; mouse,
+178,556.32,561.6,exact,0.96,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,最後再利用連結符號 在公式的後面補上一個「月」字就 OK 囉,最後再利用連結符號在公式的後面補上一個月字就 ok 囉,最後再利用連線符號在公式的後面補上一個月字就OK嘍,OK,
+179,561.6,563.88,exact,1.0,all_agree,pending,False,,不過這裡卻出現了一個問題,不過這裡卻出現了一個問題,不過這裡卻出現了一個問題,,
+180,563.88,567.72,exact,0.972,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; glossary_term_mismatch,由於這個欄位的資料類型 是「文字」而非「數值」,由於這個欄位的資料型別是文字而非數值,由於這個欄位的資料型別是文字而非數值,,欄位; 資料型別
+181,567.72,571.16,exact,0.987,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,因此當我們將這個中文月份 拉到圖表的時候[6],因此當我們將這個中文月份拉到圖表的時候,因此當我們將這個中文月份拉到圖表的時候,,
+182,571.16,574.44,exact,1.0,all_agree,pending,False,,底下的月份會出現排序錯誤的情形,底下的月份會出現排序錯誤的情形,底下的月份會出現排序錯誤的情形,,
+183,574.44,576.32,exact,1.0,all_agree,pending,False,,解決這個問題的方式之一,解決這個問題的方式之一,解決這個問題的方式之一,,
+184,576.32,579.28,exact,0.959,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,是針對月份欄打開滑鼠右鍵,是針對月份欄開啟滑鼠右鍵,是針對月份欄開啟滑鼠右鍵,,
+185,579.28,581.32,exact,1.0,all_agree,pending,False,,選擇「編輯查詢」,選擇編輯查詢,選擇編輯查詢,,編輯查詢
+186,581.32,584.28,exact,1.0,all_agree,pending,False,,然後切換到「新增資料行」標籤,然後切換到新增資料行標籤,然後切換到新增資料行標籤,,新增資料行
+187,584.28,587.56,exact,1.0,all_agree,pending,False,,來將日期欄以「月」的方式複製一份,來將日期欄以月的方式複製一份,來將日期欄以月的方式複製一份,,
+188,587.56,592.28,exact,0.969,all_differ,pending,True,all_differ; possible_homophone,如此在「月份」欄的隔壁 就會多出一個「數值」類型的月份資料,如此在月份欄的隔壁就會多出一個數值型別的月份資料,如此在月份欄的隔壁就會多出一個數值型別的月份資料 料,,
+189,592.28,597.16,exact,1.0,all_agree,pending,False,,於是我們就可以將左邊的「月份」欄 依照右邊的「月」來進行排序,於是我們就可以將左邊的月份欄依照右邊的月來進行排序,於是我們就可以將左邊的月份欄依照右邊的月來進行排序,,
+190,597.16,601.52,exact,0.978,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,這時當我們再回到圖表頁面 將「月份」拖曳到「軸」的時候,這時當我們再回到圖表頁面將月份拖曳到軸的時候,這時當我們再回到圖表頁面將月份拖移到軸的時候,,
+191,601.52,603.8,exact,1.0,all_agree,pending,False,,底下的月份就可以正常顯示,底下的月份就可以正常顯示,底下的月份就可以正常顯示,,
+192,603.8,606.12,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,不會再出現排序的問題囉,不會再出現排序的問題囉,不會再出現排序的問題嘍,,
+193,606.12,611.72,exact,1.0,all_agree,pending,False,,OK，接下來我們試試看用「橫條圖」 來呈現員工們的業績達成率,OK 接下來我們試試看用橫條圖來呈現員工們的業績達成率,OK接下來我們試試看用橫條圖來呈現員工們的業績達成率,OK,橫條圖
+194,611.72,614.08,exact,0.969,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,先前我們在匯入 Excel 檔的時候,先前我們在匯入 Excel 檔的時候,先前我們再匯入excel檔的時候,Excel,
+195,614.08,616.8,exact,0.857,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,我們曾將業績欄的數值一分為二,我們曾將業績欄的數值 1 分為 2,我們曾將業績欄的數值一分為二,,
+196,616.8,619.32,exact,1.0,all_agree,pending,False,,而這邊我們可以進一步新增一個欄位,而這邊我們可以進一步新增一個欄位,而這邊我們可以進一步新增一個欄位,,欄位
+197,619.32,622.12,exact,1.0,all_agree,pending,False,,來計算員工的業績達成率,來計算員工的業績達成率,來計算員工的業績達成率,,
+198,622.12,624.28,exact,1.0,all_agree,pending,False,,它的公式也非常的簡單,它的公式也非常的簡單,它的公式也非常的簡單,,
+199,624.28,627.96,exact,1.0,all_agree,pending,False,,就是拿「實際業績」除以「目標業績」,就是拿實際業績除以目標業績,就是拿實際業績除以目標業績,,
+200,627.96,631.8,exact,1.0,all_agree,pending,False,,最後再將計算的結果套用百分比的數值格式,最後再將計算的結果套用百分比的數值格式,最後再將計算的結果套用百分比的數值格式,,
+201,631.8,634.32,exact,0.9,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,下一步，我回到圖表頁面,下一步我會到圖表頁面,下一步我回到圖表頁面,,
+202,634.32,639.4,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,新增一個「群組橫條圖」 來將這個「業績達成率」拖曳到「值」,新增一個群組橫條圖來將這個業績達成率拖曳到值,新增一個群主橫條圖來將這個業績達成率拖移到值,,橫條圖
+203,639.4,641.96,exact,0.75,all_differ,pending,True,all_differ; possible_homophone; glossary_term_mismatch,摘要的類型我設為「加總」,摘要的型別我設為家種,摘要的型別我設為加軸,,加總
+204,641.96,645.12,exact,0.965,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,接著再將「員工」欄拖曳到「軸」的區塊,接著再將員工欄拖曳到軸的區塊,接著再將員工欄拖移到軸的區塊,,
+205,645.12,648.32,exact,1.0,all_agree,pending,False,,如果想要在橫條圖上顯示達成率的數值,如果想要在橫條圖上顯示達成率的數值,如果想要在橫條圖上顯示達成率的數值,,橫條圖
+206,648.32,650.28,exact,1.0,all_agree,pending,False,,我們可以切換到「格式」面板,我們可以切換到格式面板,我們可以切換到格式面板,,
+207,650.28,652.8,exact,1.0,all_agree,pending,False,,開啟「資料標籤」的顯示,開啟資料標籤的顯示,開啟資料標籤的 顯示,,資料標籤
+208,652.8,654.84,exact,1.0,all_agree,pending,False,,如此我們就可以關閉 X 軸,如此我們就可以關閉 x 軸,如此我們就可以關閉x軸,X,
+209,654.84,657.64,exact,0.95,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,使圖表顯得更為簡潔喔,使圖表顯得更為簡潔喔,使圖表顯得更為簡潔哦,,
+210,657.64,661.36,exact,0.967,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; glossary_term_mismatch,下面我們繼續來看「圓形圖」和「樹狀圖」,下面我們繼續來看圓形圖和樹狀圖,下面我們繼續來看原形圖和樹狀圖,,圓形圖; 樹狀圖
+211,661.36,664.28,exact,0.911,all_differ,pending,True,all_differ; possible_homophone; glossary_term_mismatch,圓形圖的主要用途 是用來呈現各個項目,圓形圖的主要用途是用來呈現各個專案,原形圖的主要用途是用來呈現各個專案,,圓形圖
+212,664.28,666.56,exact,1.0,all_agree,pending,False,,在整體中所占的比例,在整體中所佔的比例,在整體中所佔的比例,,
+213,666.56,669.28,exact,0.921,all_differ,pending,True,all_differ; possible_homophone; number_mismatch,譬如我將「客戶」拖曳到圖例區塊[7],譬如我將客戶拖曳到圖例區塊,譬如將客戶拖移到圖例區塊,,圖例
+214,669.28,674.0,exact,1.0,all_agree,pending,False,,就可以得知每個客戶 在全年業績中所占的消費百分比,就可以得知每個客戶在全年業績中所佔的消費百分比,就可以得知每個客戶在全年業績中所佔的消費百分比,,
+215,674.0,677.24,exact,0.972,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; glossary_term_mismatch,如果想要在圓形圖的四周顯示客戶的名稱,如果想要在圓形圖的四周顯示客戶的名稱,如果想要在原形圖的四周顯示客戶的名稱,,圓形圖
+216,677.24,682.0,exact,1.0,all_agree,pending,False,,我們可以到「格式」標籤內 將詳細資料加上「類別」的顯示,我們可以到格式標籤內將詳細資料加上類別的顯示,我們可以到格式標籤內將詳細資料加上類別的顯示,,
+217,682.0,686.52,exact,0.974,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,於是旁邊的「圖例」顯示 就可以把它關閉起來囉,於是旁邊的圖例顯示就可以把它關閉起來囉,於是旁邊的圖例顯示就可以把它關閉起來嘍,,圖例
+218,686.52,690.32,exact,1.0,all_agree,pending,False,,至於「樹狀圖」的概念 與圓形圖非常的類似,至於樹狀圖的概念與圓形圖非常的類似,至於樹狀圖的概念與圓形圖非常的類似,,圓形圖; 樹狀圖
+219,690.32,695.04,exact,0.957,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,它同樣是利用面積的大小 來展示數據之間的占比關係,它同樣是利用面積的大小來展示資料之間的佔比關係,它同樣是利用面積的大小來展示資料之間的佔比關係,,
+220,695.04,698.64,exact,1.0,all_agree,pending,False,,在此我同樣將樹狀圖的「資料標籤」開啟,在此我同樣將樹狀圖的資料標籤開啟,在此我同樣將樹狀圖的資料標籤開啟,,樹狀圖; 資料標籤
+221,698.64,703.44,exact,0.95,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,並且將數值單位設為「無」 來顯示明確的銷售金額,並且將數值單位設為 5 來顯示明確的銷售金額,並且將數值單位設為無來顯示明確的銷售金額,,
+222,703.44,705.16,exact,1.0,all_agree,pending,False,,除了傳統的圖表之外,除了傳統的圖表之外,除了傳統的圖表之外,,
+223,705.16,710.12,exact,0.903,all_differ,pending,True,all_differ; possible_homophone; english_mismatch; glossary_term_mismatch,Power BI 也可以將數據結合地圖 來呈現區域的銷售情形,Power BI 也可以將資料結合地圖來呈現區域的銷售情形,泡BI也可以將資料結合地圖來呈現區域的銷售情形,Power BI; BI,Power BI
+224,710.12,713.24,exact,0.967,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,建立的步驟同樣是先點擊「地圖」圖表,建立的步驟同樣是先點選地圖圖表,建立的步驟同樣是先點選地圖圖表,,
+225,713.24,717.08,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,然後我將門市所在的「縣市」拖曳到位置欄,然後我將門市所在的縣市拖曳到位置欄,然後將門市所在的縣市拖移到位置欄,,
+226,717.08,719.84,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,再將銷售總額拖曳到「大小」,再將銷售總額拖曳到大小,再將銷售總額拖移到大小,,銷售總額
+227,719.84,724.96,exact,0.913,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,如此每個門市的銷售成績 就會以圓圈的大小來呈現囉,如此每個門市的銷售成績就會以圓圈的大小來呈現囉,由此每個門市的銷售乘積就會以圓圈的大小來呈現哦,,
+228,724.96,730.64,exact,0.931,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,最後，我打算在目前的儀表板中 建立幾張字卡 來標示一些重要的數據,最後我打算在目前的儀錶板中建立幾張字卡來標示一些重要的資料,最後我打算在目前的儀表板中建立幾張字卡來標示一些重要的資料,,字卡; 儀表板
+229,730.64,734.16,exact,1.0,all_agree,pending,False,,首先，當然還是少不了 「銷售總額」這個欄位,首先當然還是少不了銷售總額這個欄位,首先當然還是少不了銷售總額這個欄位,,欄位; 銷售總額
+230,734.16,737.2,exact,1.0,all_agree,pending,False,,如果後面不想要加上「百萬」這個單位,如果後面不想要加上百萬這個單位,如果後面不想要加上百萬這個單位,,
+231,737.2,741.16,exact,1.0,all_agree,pending,False,,則可以到「格式」標籤內 將這個單位關閉起來,則可以到格式標籤內將這個單位關閉起來,則可以到格式標籤內將這個單位關閉起來,,
+232,741.16,743.6,exact,0.965,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,此時，如果我們還需要其它的字卡,此時如果我們還需要其他的字卡,此時如果我們還需要其他的字卡,,字卡
+233,743.6,746.92,exact,0.878,all_differ,pending,True,all_differ; possible_homophone; english_mismatch,我們可以將這張卡片按下 Ctrl +C 複製,我們可以將這張卡片按下 control 加 c 複製,我們可以將這張卡片按下CTLL加c複製,Ctrl; C; control; CTLL,
+234,746.92,749.56,exact,0.848,all_differ,pending,True,all_differ; possible_homophone; english_mismatch,Ctrl +V 貼上來複製一張字卡,control 加 v 貼上來複製一張字卡,t rol加v貼上來複制一張字卡,Ctrl; V; control; t rol,字卡
+235,749.56,754.2,exact,0.974,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,並且在右側面板中 換上其它重要的數字指標,並且在右側面板中換上其他重要的數字指標,並且在右側面板中換上其他重要的數字指標,,
+236,754.2,756.72,exact,0.945,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,像是銷售門市的數量,像是銷售門市的數量,像是銷 做門市的數量,,
+237,756.72,760.4,exact,1.0,all_agree,pending,False,,此時，如果你覺得卡片中的文字 讀起來不太順口,此時如果你覺得卡片中的文字讀起來不太順口,此時如果你覺得卡片中的文字讀起來不太順口,,
+238,760.4,764.32,exact,1.0,all_agree,pending,False,,那麼我們可以到格式面板內 將「類別標籤」關閉,那麼我們可以到格式面板內將類別標籤關閉,那麼我們可以到格式面板內將類別標籤關閉,,
+239,764.32,767.88,exact,0.984,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,並且自己設定一個想要的文字標題[8],並且自己設定一個想要的文字標題,並且自己設定一個想要的文字標題,,
+240,767.88,772.08,exact,1.0,all_agree,pending,False,,我重複這個步驟 將卡片再複製一份放到旁邊,我重複這個步驟將卡片再複製一份放到旁邊,我重複這個步驟將卡片再複製一份放到旁邊,,
+241,772.08,775.4,exact,1.0,all_agree,pending,False,,標題我更改為「平均業績達成率」,標題我更改為平均業績達成率,標題我更改為平均業績達成率,,
+242,775.4,779.12,exact,0.974,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,然後切換回資料面板 將同名的欄位拖曳進來,然後切換回資料面板將同名的欄位拖曳進來,然後切換回資料面板將同名的欄位拖移進來,,欄位
+243,779.12,783.24,exact,0.933,all_differ,pending,True,all_differ; possible_homophone,再將摘要的類型設為「平均」就 OK 囉,再將摘要的型別設為平均就 ok 囉,再將摘要的型別設為平均就OK嘍,OK,
+244,783.24,787.88,exact,0.957,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; glossary_term_mismatch,最後，我打算在儀表板的左上角 加上一個公司 Logo,最後我打算在儀錶板的左上角加上一個公司 logo,最後我打算在儀標板的左上角加上一個公司logo,Logo,儀表板
+245,787.88,789.92,exact,1.0,all_agree,pending,False,,我切換到「插入」標籤,我切換到插入標籤,我切換到插入標籤,,
+246,789.92,793.56,exact,0.944,all_differ,pending,True,all_differ; possible_homophone,點擊「影像」來選擇練習檔中的 Logo 圖檔,點選影像來選擇練習檔中的 logo 圖檔,點選影像來選擇練習黨中的logo圖檔,Logo,
+247,793.56,795.64,exact,1.0,all_agree,pending,False,,由於 Logo 本身有做過去背,由於 logo 本身有做過去背,由於logo本身有做過去背,Logo,
+248,795.64,798.72,exact,0.969,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,所以我到右側的面板中打開「背景」選項,所以我到右側的面板中開啟背景選項,所以我到右側的面板中開啟背景選項,,
+249,798.72,801.92,exact,0.97,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,使 Logo 的後面能夠顯示白色的背景,使 logo 的後面能夠顯示白色的背景,是logo的後面能夠顯示白色的背景,Logo,
+250,801.92,806.36,exact,1.0,all_agree,pending,False,,做到這裡你可能覺得 Power BI 預設的圖表配色並不是很好看,做到這裡你可能覺得 Power BI 預設的圖表配色並不是很好看,做到這裡你可能覺得power BI預設的圖表配色並不是很好看,Power BI,Power BI
+251,806.36,807.2,exact,1.0,all_agree,pending,False,,所幸的是,所幸的是,所幸的是,,
+252,807.2,810.88,exact,1.0,all_agree,pending,False,,在「檢視」標籤中 這裡有許多配置好的色彩主題,在檢視標籤中這裡有許多配置好的色彩主題,在檢視標籤中這裡有許多配置好的色彩主題,,
+253,810.88,812.96,exact,1.0,all_agree,pending,False,,可供我們隨意套用,可供我們隨意套用,可供我們隨意套用,,
+254,812.96,815.2,exact,0.955,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,如果這些主題仍不合己意,如果這些主題仍不合己意,如果這些主題仍不合己億,,
+255,815.2,820.32,exact,0.94,all_differ,pending,True,all_differ; possible_homophone,我們甚至還可以打開「佈景主題庫」 來下載網路上的設計範本,我們甚至還可以開啟佈景主題庫來下載網路上的設計範本,我們甚至還可以開啟不僅主題庫來下載網路上的設計範本,,
+256,820.32,821.48,exact,1.0,all_agree,pending,False,,下載完畢之後,下載完畢之後,下載完畢之後,,
+257,821.48,823.64,exact,0.935,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,我們只要在選單點擊「瀏覽」,我們只要在選單內點選瀏覽,我們只要在選單內點選瀏覽,,
+258,823.64,827.16,exact,0.906,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,就可以將下載的主題套用到儀表板囉,就可以將下載的主題套用到儀錶板囉,就可以將下載的主題套用到儀表板嘍,,儀表板
+259,827.16,831.0,exact,0.94,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,此時，我們也不防來體驗一下 Power BI 儀表板的魅力,此時我們也不妨來體驗一下 Power BI 儀錶板的魅力,此時我們也不妨來體驗一下power BI儀表板的魅力,Power BI,Power BI; 儀表板
+260,831.0,833.72,exact,0.893,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,我們只要點擊任何一個圖表項目,我們只要點選任何一個圖表專案,我們只要點選 任何一個圖表專案,,
+261,833.72,835.56,exact,1.0,all_agree,pending,False,,像是某一家客戶,像是某一家客戶,像是某一家客戶,,
+262,835.56,837.4,exact,1.0,all_agree,pending,False,,某一位業務員,某一位業務員,某一位業務員,,
+263,837.4,839.04,exact,1.0,all_agree,pending,False,,或是某一項產品,或是某一項產品,或是某一項產品,,
+264,839.04,842.48,exact,0.944,all_differ,pending,True,all_differ; possible_homophone,都會連動到其它的圖表 來顯示對應的資料,都會連動到其他的圖表來顯示對應的資料,都會聯動到其他的圖表來顯示對應的資料,,
+265,842.48,844.92,exact,0.928,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,如果想要一次顯示多個項目的話,如果想要一次顯示多個專案的話,如果想要一次顯示多個專案的話,,
+266,844.92,846.6,exact,0.88,two_agree_one_differs,pending,True,two_agree_one_differs; missing_or_extra_chars; english_mismatch,只要按住 Ctrl 鍵不放,只要按住 control 鍵不放,只要按住CTRL鍵不放,Ctrl; control,
+267,846.6,849.4,exact,0.923,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,將它們依序選取起來就 OK 囉,將它們依序選取起來就 ok 囉,將他們依序選取起來就OK嘍,OK,
+268,849.4,851.76,exact,1.0,all_agree,pending,False,,當然，在這個資料雲端化的時代,當然在這個資料雲端化的時代,當然在這個資料雲端化的時代,,
+269,851.76,856.12,exact,1.0,all_agree,pending,False,,這些製作好的圖表 都可以透過網路來進行協作與分享,這些製作好的圖表都可以透過網路來進行協作與分享,這些製作好的圖表都可以透過網路來進行協作與分享,,
+270,856.12,860.32,exact,0.99,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; number_mismatch,而且如果你有打算使用手機 來讀取這些圖表資料的話[9],而且如果你有打算使用手機來讀取這些圖表資料的話,而且如果你有打算使用手機來讀取這些圖表資料的話,,
+271,860.32,865.32,exact,0.98,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,你可以利用「手機配置」的功能 將製作好的圖表逐一拖曳進來,你可以利用手機配置的功能將製作好的圖表逐一拖曳進來,你可以利用手機配置的 功能將製作好的圖表逐一拖移進來,,
+272,865.32,869.32,exact,1.0,all_agree,pending,False,,並且將它們重新排版以符合手機的顯示比例,並且將它們重新排版以符合手機的顯示比例,並且將它們重新排版以符合手機的顯示比例,,
+273,869.32,872.92,exact,0.909,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; english_mismatch; glossary_term_mismatch,最後，如果你已經註冊 且登入自己的 Power BI 帳號,最後如果你已經註冊且登入自己的 Power BI 帳號,最後如果你已經註冊且登入自己的炮BI賬號,Power BI; BI,Power BI
+274,872.92,875.4,exact,0.962,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone,你可以在「首頁」標籤中 點擊「發行」,你可以在首頁標籤中點選發行,你可以在首頁標籤中點選發行,,
+275,875.4,878.28,exact,0.923,all_agree,pending,False,,將這個儀表板上傳到雲端空間,將這個儀錶板上傳到雲端空間,將這個儀表板上傳到雲端空間,,儀表板
+276,878.28,881.04,exact,1.0,all_agree,pending,False,,如此我們就可以透過網頁瀏覽器,如此我們就可以透過網頁瀏覽器,如此我們就可以透過網頁瀏覽器,,
+277,881.04,885.52,exact,0.906,all_differ,pending,True,all_differ; possible_homophone; english_mismatch; glossary_term_mismatch,或是手機裡 Power BI App 來讀取這些圖表資料囉,或是手機裡的 Power BI App 來讀取這些圖表資料囉,或是手機裡的炮BI app來讀取這些圖表資料嘍,Power BI App; BI app,Power BI
+278,885.52,888.72,exact,0.942,two_agree_one_differs,pending,True,two_agree_one_differs; possible_homophone; english_mismatch; glossary_term_mismatch,OK，那今天的 Power BI 簡介 我們就聊到這裡,ok 那今天的 Power BI 簡介我們就聊到這裡,ok那今天的帕wer BR簡介我們就聊到這裡,OK; Power BI; wer BR,Power BI
+279,888.72,890.04,exact,1.0,all_agree,pending,False,,我們下回再見，,我們下回再見,我們下回再見,,
+280,890.04,890.8,exact,0.0,insufficient_alignment,insufficient_data,True,insufficient_alignment; possible_homophone,拜拜,掰掰,拜拜,,

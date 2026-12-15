@@ -1,0 +1,436 @@
+{
+  "file_name": "Thu_nghiem_PowerBI.mp3",
+  "model": "Breeze-ASR-25 (int8)",
+  "language": {
+    "code": "zh"
+  },
+  "timing": {
+    "audio_duration_seconds": 71.54,
+    "recognition_seconds": 248.29
+  },
+  "transcript": {
+    "traditional_chinese": "哈囉大家好在今天的影片我打算和大家聊聊 Power BI 這套商務分析軟體它可以將龐大的資料資料轉換成每關應用的互動式圖表讓我們可以輕鬆的掌握資料中所呈現的脈絡與趨勢如果你的電腦中沒有安裝這套軟體的話你可以開啟瀏覽器前往 Power BI 的首頁點選免費開始就可以將它下載到自己的電腦安裝完畢之後我們可以直接啟動 Power BI並且點選取得資料進入到下一個頁面Power BI 支援多種型別的資料庫來源而今天我打算以大家最熟悉的 Excel 作為範例不過在匯入資料之前我會建議先針對 Excel 表格做一個簡單的格式檢查檢查的重點在於表格的四周不要有任何的合併欄位像是日期群組數值小計跨欄式標題等使整個表格看起來只是一份簡單的資料記錄Power BI 在預設的情形下會將 Excel 的每一張工作表轉換成獨立的表格不過在第三張的工作表中由於裡面有兩份不同的資料"
+  },
+  "segments": [
+    {
+      "start": 0.02,
+      "end": 2.18,
+      "text": "哈囉大家好"
+    },
+    {
+      "start": 2.18,
+      "end": 3.38,
+      "text": "在今天的影片"
+    },
+    {
+      "start": 3.38,
+      "end": 7.38,
+      "text": "我打算和大家聊聊 Power BI 這套商務分析軟體"
+    },
+    {
+      "start": 7.38,
+      "end": 12.14,
+      "text": "它可以將龐大的資料資料轉換成每關應用的互動式圖表"
+    },
+    {
+      "start": 12.14,
+      "end": 16.7,
+      "text": "讓我們可以輕鬆的掌握資料中所呈現的脈絡與趨勢"
+    },
+    {
+      "start": 16.7,
+      "end": 19.78,
+      "text": "如果你的電腦中沒有安裝這套軟體的話"
+    },
+    {
+      "start": 19.78,
+      "end": 23.14,
+      "text": "你可以開啟瀏覽器前往 Power BI 的首頁"
+    },
+    {
+      "start": 23.14,
+      "end": 24.66,
+      "text": "點選免費開始"
+    },
+    {
+      "start": 24.66,
+      "end": 27.18,
+      "text": "就可以將它下載到自己的電腦"
+    },
+    {
+      "start": 27.18,
+      "end": 28.26,
+      "text": "安裝完畢之後"
+    },
+    {
+      "start": 28.26,
+      "end": 30.58,
+      "text": "我們可以直接啟動 Power BI"
+    },
+    {
+      "start": 30.58,
+      "end": 34.3,
+      "text": "並且點選取得資料進入到下一個頁面"
+    },
+    {
+      "start": 34.3,
+      "end": 37.62,
+      "text": "Power BI 支援多種型別的資料庫來源"
+    },
+    {
+      "start": 37.62,
+      "end": 41.58,
+      "text": "而今天我打算以大家最熟悉的 Excel 作為範例"
+    },
+    {
+      "start": 41.58,
+      "end": 43.38,
+      "text": "不過在匯入資料之前"
+    },
+    {
+      "start": 43.38,
+      "end": 48.02,
+      "text": "我會建議先針對 Excel 表格做一個簡單的格式檢查"
+    },
+    {
+      "start": 48.02,
+      "end": 52.18,
+      "text": "檢查的重點在於表格的四周不要有任何的合併欄位"
+    },
+    {
+      "start": 52.18,
+      "end": 53.9,
+      "text": "像是日期群組"
+    },
+    {
+      "start": 53.9,
+      "end": 55.3,
+      "text": "數值小計"
+    },
+    {
+      "start": 55.3,
+      "end": 57.02,
+      "text": "跨欄式標題等"
+    },
+    {
+      "start": 57.02,
+      "end": 61.06,
+      "text": "使整個表格看起來只是一份簡單的資料記錄"
+    },
+    {
+      "start": 61.06,
+      "end": 63.06,
+      "text": "Power BI 在預設的情形下"
+    },
+    {
+      "start": 63.06,
+      "end": 67.18,
+      "text": "會將 Excel 的每一張工作表轉換成獨立的表格"
+    },
+    {
+      "start": 67.18,
+      "end": 69.1,
+      "text": "不過在第三張的工作表中"
+    },
+    {
+      "start": 69.1,
+      "end": 71.54,
+      "text": "由於裡面有兩份不同的資料"
+    }
+  ],
+  "enhanced_demo": {
+    "layer2_clean_text": "哈囉，大家好！在今天的影片，我打算和大家聊聊 Power BI 這套商務分析軟體。它可以將龐大的資料轉換成美觀易用的互動式圖表，讓我們可以輕鬆地掌握資料中所呈現的脈絡與趨勢。如果你的電腦中沒有安裝這套軟體的話，你可以開啟瀏覽器前往 Power BI 的首頁，點選「免費開始」，就可以將它下載到自己的電腦。安裝完畢之後，我們可以直接啟動 Power BI，並且點選「取得資料」進入到下一個頁面。Power BI 支援多種型別的資料庫來源，而今天我打算以大家最熟悉的 Excel 作為範例。不過在匯入資料之前，我會建議先針對 Excel 表格做一個簡單的格式檢查。檢查的重點，在於表格的四周不要有任何的合併儲存格，像是日期群組、數值小計、跨欄式標題等，使整個表格看起來只是一份簡單的資料記錄。Power BI 在預設的情形下，會將 Excel 的每一張工作表轉換成獨立的表格。不過在第三張的工作表中，由於裡面有兩份不同的資料，",
+    "segments": [
+      {
+        "id": 0,
+        "start": 0.02,
+        "end": 2.18,
+        "text_raw": "哈囉大家好",
+        "text_clean": "哈囉，大家好！"
+      },
+      {
+        "id": 1,
+        "start": 2.18,
+        "end": 3.38,
+        "text_raw": "在今天的影片",
+        "text_clean": "在今天的影片，"
+      },
+      {
+        "id": 2,
+        "start": 3.38,
+        "end": 7.38,
+        "text_raw": "我打算和大家聊聊 Power BI 這套商務分析軟體",
+        "text_clean": "我打算和大家聊聊 Power BI 這套商務分析軟體。"
+      },
+      {
+        "id": 3,
+        "start": 7.38,
+        "end": 12.14,
+        "text_raw": "它可以將龐大的資料資料轉換成每關應用的互動式圖表",
+        "text_clean": "它可以將龐大的資料轉換成美觀易用的互動式圖表，"
+      },
+      {
+        "id": 4,
+        "start": 12.14,
+        "end": 16.7,
+        "text_raw": "讓我們可以輕鬆的掌握資料中所呈現的脈絡與趨勢",
+        "text_clean": "讓我們可以輕鬆地掌握資料中所呈現的脈絡與趨勢。"
+      },
+      {
+        "id": 5,
+        "start": 16.7,
+        "end": 19.78,
+        "text_raw": "如果你的電腦中沒有安裝這套軟體的話",
+        "text_clean": "如果你的電腦中沒有安裝這套軟體的話，"
+      },
+      {
+        "id": 6,
+        "start": 19.78,
+        "end": 23.14,
+        "text_raw": "你可以開啟瀏覽器前往 Power BI 的首頁",
+        "text_clean": "你可以開啟瀏覽器前往 Power BI 的首頁，"
+      },
+      {
+        "id": 7,
+        "start": 23.14,
+        "end": 24.66,
+        "text_raw": "點選免費開始",
+        "text_clean": "點選「免費開始」，"
+      },
+      {
+        "id": 8,
+        "start": 24.66,
+        "end": 27.18,
+        "text_raw": "就可以將它下載到自己的電腦",
+        "text_clean": "就可以將它下載到自己的電腦。"
+      },
+      {
+        "id": 9,
+        "start": 27.18,
+        "end": 28.26,
+        "text_raw": "安裝完畢之後",
+        "text_clean": "安裝完畢之後，"
+      },
+      {
+        "id": 10,
+        "start": 28.26,
+        "end": 30.58,
+        "text_raw": "我們可以直接啟動 Power BI",
+        "text_clean": "我們可以直接啟動 Power BI，"
+      },
+      {
+        "id": 11,
+        "start": 30.58,
+        "end": 34.3,
+        "text_raw": "並且點選取得資料進入到下一個頁面",
+        "text_clean": "並且點選「取得資料」進入到下一個頁面。"
+      },
+      {
+        "id": 12,
+        "start": 34.3,
+        "end": 37.62,
+        "text_raw": "Power BI 支援多種型別的資料庫來源",
+        "text_clean": "Power BI 支援多種型別的資料庫來源，"
+      },
+      {
+        "id": 13,
+        "start": 37.62,
+        "end": 41.58,
+        "text_raw": "而今天我打算以大家最熟悉的 Excel 作為範例",
+        "text_clean": "而今天我打算以大家最熟悉的 Excel 作為範例。"
+      },
+      {
+        "id": 14,
+        "start": 41.58,
+        "end": 43.38,
+        "text_raw": "不過在匯入資料之前",
+        "text_clean": "不過在匯入資料之前，"
+      },
+      {
+        "id": 15,
+        "start": 43.38,
+        "end": 48.02,
+        "text_raw": "我會建議先針對 Excel 表格做一個簡單的格式檢查",
+        "text_clean": "我會建議先針對 Excel 表格做一個簡單的格式檢查。"
+      },
+      {
+        "id": 16,
+        "start": 48.02,
+        "end": 52.18,
+        "text_raw": "檢查的重點在於表格的四周不要有任何的合併欄位",
+        "text_clean": "檢查的重點，在於表格的四周不要有任何的合併儲存格，"
+      },
+      {
+        "id": 17,
+        "start": 52.18,
+        "end": 53.9,
+        "text_raw": "像是日期群組",
+        "text_clean": "像是日期群組、"
+      },
+      {
+        "id": 18,
+        "start": 53.9,
+        "end": 55.3,
+        "text_raw": "數值小計",
+        "text_clean": "數值小計、"
+      },
+      {
+        "id": 19,
+        "start": 55.3,
+        "end": 57.02,
+        "text_raw": "跨欄式標題等",
+        "text_clean": "跨欄式標題等，"
+      },
+      {
+        "id": 20,
+        "start": 57.02,
+        "end": 61.06,
+        "text_raw": "使整個表格看起來只是一份簡單的資料記錄",
+        "text_clean": "使整個表格看起來只是一份簡單的資料記錄。"
+      },
+      {
+        "id": 21,
+        "start": 61.06,
+        "end": 63.06,
+        "text_raw": "Power BI 在預設的情形下",
+        "text_clean": "Power BI 在預設的情形下，"
+      },
+      {
+        "id": 22,
+        "start": 63.06,
+        "end": 67.18,
+        "text_raw": "會將 Excel 的每一張工作表轉換成獨立的表格",
+        "text_clean": "會將 Excel 的每一張工作表轉換成獨立的表格。"
+      },
+      {
+        "id": 23,
+        "start": 67.18,
+        "end": 69.1,
+        "text_raw": "不過在第三張的工作表中",
+        "text_clean": "不過在第三張的工作表中，"
+      },
+      {
+        "id": 24,
+        "start": 69.1,
+        "end": 71.54,
+        "text_raw": "由於裡面有兩份不同的資料",
+        "text_clean": "由於裡面有兩份不同的資料，"
+      }
+    ],
+    "corrections": [
+      {
+        "segment_id": 3,
+        "timestamp_sec": 7.38,
+        "original": "資料資料",
+        "corrected": "資料",
+        "reason": "語音辨識冗字剔除"
+      },
+      {
+        "segment_id": 3,
+        "timestamp_sec": 7.38,
+        "original": "每關應用",
+        "corrected": "美觀易用",
+        "reason": "同音誤辨"
+      },
+      {
+        "segment_id": 16,
+        "timestamp_sec": 48.02,
+        "original": "合併欄位",
+        "corrected": "合併儲存格",
+        "reason": "別名標準化（台灣標準術語）"
+      }
+    ],
+    "terms": [
+      {
+        "term_zh": "Power BI",
+        "term_original": "Power BI",
+        "term_originals": [
+          "Power BI"
+        ],
+        "pinyin": "",
+        "term_en": "Power BI",
+        "meaning_vi": "Công cụ phân tích và trực quan hóa dữ liệu kinh doanh của Microsoft",
+        "explanation_vi": "Phần mềm phân tích dữ liệu kinh doanh giúp kết nối, làm sạch và trực quan hóa báo cáo tương tác.",
+        "timestamps": [
+          3.38,
+          19.78,
+          28.26,
+          34.3,
+          61.06
+        ],
+        "timestamps_formatted": [
+          "00:03",
+          "00:20",
+          "00:28",
+          "00:34",
+          "01:01"
+        ],
+        "occurrence_count": 5
+      },
+      {
+        "term_zh": "Excel",
+        "term_original": "Excel",
+        "term_originals": [
+          "Excel"
+        ],
+        "pinyin": "Excel",
+        "term_en": "Microsoft Excel",
+        "meaning_vi": "Phần mềm bảng tính Excel",
+        "explanation_vi": "Nguồn dữ liệu bảng tính phổ biến thường được kiểm tra định dạng trước khi nạp vào Power BI.",
+        "timestamps": [
+          37.62,
+          43.38,
+          63.06
+        ],
+        "timestamps_formatted": [
+          "00:38",
+          "00:43",
+          "01:03"
+        ],
+        "occurrence_count": 3
+      },
+      {
+        "term_zh": "合併儲存格",
+        "term_original": "合併欄位",
+        "term_originals": [
+          "合併欄位"
+        ],
+        "pinyin": "hé bìng chǔ cún gé",
+        "term_en": "Merged Cells",
+        "meaning_vi": "Ô được gộp",
+        "explanation_vi": "Nhiều ô liền kề trong Excel được gộp lại thành một; cần bỏ gộp ô ở rìa bảng trước khi đưa vào Power BI.",
+        "timestamps": [
+          48.02
+        ],
+        "timestamps_formatted": [
+          "00:48"
+        ],
+        "occurrence_count": 1
+      },
+      {
+        "term_zh": "工作表",
+        "term_original": "工作表",
+        "term_originals": [
+          "工作表"
+        ],
+        "pinyin": "",
+        "term_en": "Worksheet",
+        "meaning_vi": "Trang tính (trong Excel)",
+        "explanation_vi": "Từng trang tính riêng lẻ bên trong một tệp Excel, mặc định được Power BI nhận diện thành các bảng độc lập.",
+        "timestamps": [
+          63.06,
+          67.18
+        ],
+        "timestamps_formatted": [
+          "01:03",
+          "01:07"
+        ],
+        "occurrence_count": 2
+      }
+    ],
+    "processing_seconds": 229.57,
+    "course_name": "商業智慧與 Power BI（資料視覺化）",
+    "layer1_raw_text": "哈囉大家好在今天的影片我打算和大家聊聊 Power BI 這套商務分析軟體它可以將龐大的資料資料轉換成每關應用的互動式圖表讓我們可以輕鬆的掌握資料中所呈現的脈絡與趨勢如果你的電腦中沒有安裝這套軟體的話你可以開啟瀏覽器前往 Power BI 的首頁點選免費開始就可以將它下載到自己的電腦安裝完畢之後我們可以直接啟動 Power BI並且點選取得資料進入到下一個頁面Power BI 支援多種型別的資料庫來源而今天我打算以大家最熟悉的 Excel 作為範例不過在匯入資料之前我會建議先針對 Excel 表格做一個簡單的格式檢查檢查的重點在於表格的四周不要有任何的合併欄位像是日期群組數值小計跨欄式標題等使整個表格看起來只是一份簡單的資料記錄Power BI 在預設的情形下會將 Excel 的每一張工作表轉換成獨立的表格不過在第三張的工作表中由於裡面有兩份不同的資料"
+  },
+  "subtitles_srt": "1\n00:00:00,020 --> 00:00:02,180\n哈囉大家好\n\n2\n00:00:02,180 --> 00:00:03,380\n在今天的影片\n\n3\n00:00:03,380 --> 00:00:07,380\n我打算和大家聊聊 Power BI 這套商務分析軟體\n\n4\n00:00:07,380 --> 00:00:12,140\n它可以將龐大的資料資料轉換成每關應用的互動式圖表\n\n5\n00:00:12,140 --> 00:00:16,700\n讓我們可以輕鬆的掌握資料中所呈現的脈絡與趨勢\n\n6\n00:00:16,700 --> 00:00:19,780\n如果你的電腦中沒有安裝這套軟體的話\n\n7\n00:00:19,780 --> 00:00:23,140\n你可以開啟瀏覽器前往 Power BI 的首頁\n\n8\n00:00:23,140 --> 00:00:24,660\n點選免費開始\n\n9\n00:00:24,660 --> 00:00:27,180\n就可以將它下載到自己的電腦\n\n10\n00:00:27,180 --> 00:00:28,260\n安裝完畢之後\n\n11\n00:00:28,260 --> 00:00:30,580\n我們可以直接啟動 Power BI\n\n12\n00:00:30,580 --> 00:00:34,300\n並且點選取得資料進入到下一個頁面\n\n13\n00:00:34,300 --> 00:00:37,620\nPower BI 支援多種型別的資料庫來源\n\n14\n00:00:37,620 --> 00:00:41,580\n而今天我打算以大家最熟悉的 Excel 作為範例\n\n15\n00:00:41,580 --> 00:00:43,380\n不過在匯入資料之前\n\n16\n00:00:43,380 --> 00:00:48,020\n我會建議先針對 Excel 表格做一個簡單的格式檢查\n\n17\n00:00:48,020 --> 00:00:52,180\n檢查的重點在於表格的四周不要有任何的合併欄位\n\n18\n00:00:52,180 --> 00:00:53,900\n像是日期群組\n\n19\n00:00:53,900 --> 00:00:55,300\n數值小計\n\n20\n00:00:55,300 --> 00:00:57,020\n跨欄式標題等\n\n21\n00:00:57,020 --> 00:01:01,060\n使整個表格看起來只是一份簡單的資料記錄\n\n22\n00:01:01,060 --> 00:01:03,060\nPower BI 在預設的情形下\n\n23\n00:01:03,060 --> 00:01:07,180\n會將 Excel 的每一張工作表轉換成獨立的表格\n\n24\n00:01:07,180 --> 00:01:09,100\n不過在第三張的工作表中\n\n25\n00:01:09,100 --> 00:01:11,540\n由於裡面有兩份不同的資料\n"
+}

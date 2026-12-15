@@ -24,10 +24,28 @@ def build_prompt(
     course_name: str,
     glossary_terms: List[Dict[str, str]],
 ) -> str:
-    term_lines = "\n".join(
-        f"- {t['zh']} ({t.get('en', '')}): {t.get('vi', '')}"
-        for t in glossary_terms[:60]
+    term_lines_list = []
+    for t in glossary_terms[:60]:
+        zh = str(t.get("zh") or "").strip()
+        if not zh:
+            continue
+        details = [f"標準術語：{zh}"]
+        if t.get("pinyin"): details.append(f"拼音：{str(t['pinyin']).strip()}")
+        if t.get("en"): details.append(f"英文：{str(t['en']).strip()}")
+        if t.get("vi"): details.append(f"越南語：{str(t['vi']).strip()}")
+        aliases = t.get("aliases") or []
+        if not isinstance(aliases, list): aliases = [aliases]
+        alias_text = "、".join(str(x).strip() for x in aliases if str(x).strip())
+        if alias_text:
+            details.append(f"別名／常見辨識：{alias_text}")
+        term_lines_list.append("- " + "；".join(details))
+
+    term_lines = "\n".join(term_lines_list) or "目前沒有術語參考表"
+    term_lines += (
+        "\n別名規則：ASR文字出現別名時，若語境確認是同一概念，請使用標準術語，並在corrections中記錄原文與修正後文字；若無法確認，保留原文。"
+        "\n術語輸出規則：term_original必須保留ASR原始詞形；term_zh使用標準術語。"
     )
+
     seg_lines = "\n".join(
         f"[{s['id']}] ({s['start']}s-{s['end']}s) {s['text']}"
         for s in batch_segments
@@ -58,11 +76,11 @@ def build_prompt(
   ],
   "terms": [
     {{
-      "term_zh": "直條圖",
-      "pinyin": "zhí tiáo tú",
-      "term_en": "Column Chart",
-      "meaning_vi": "Biểu đồ cột đứng",
-      "explanation_vi": "Biểu đồ dùng các cột thẳng đứng để so sánh giá trị giữa các danh mục.",
+      "term_original": "合併欄位", "term_zh": "合併儲存格",
+      "pinyin": "hé bìng chǔ cún gé",
+      "term_en": "Merged Cells",
+      "meaning_vi": "Ô được gộp",
+      "explanation_vi": "Nhiều ô liền kề trong Excel được gộp thành một ô; cần bỏ gộp ô trước khi đưa bảng vào Power BI.",
       "segment_ids": [0]
     }}
   ]
@@ -104,11 +122,181 @@ def call_gemini_json(client: genai.Client, model_name: str, prompt: str, retries
                 last_err = e
                 msg = str(e)
                 print(f"  [Canh bao] {m} (lan {attempt}/{retries}) loi: {msg[:120]}")
-                if "limit: 0" in msg or "404" in msg:
+                if "limit: 0" in msg or "404" in msg or "503" in msg or "UNAVAILABLE" in msg:
                     break
                 if attempt < retries:
-                    time.sleep(3 * attempt)
+                    time.sleep(1.5 * attempt)
     raise last_err
+
+
+
+def build_glossary_index(
+    glossary_terms: List[Dict[str, Any]]
+) -> Dict[str, Dict[str, Any]]:
+    """Map canonical terms and aliases to their glossary entries."""
+    index: Dict[str, Dict[str, Any]] = {}
+
+    for entry in glossary_terms:
+        if not isinstance(entry, dict):
+            continue
+
+        canonical = str(entry.get("zh") or "").strip()
+        if not canonical:
+            continue
+
+        aliases = entry.get("aliases") or []
+        if not isinstance(aliases, list):
+            aliases = [aliases]
+
+        for label in [canonical] + aliases:
+            normalized = str(label).strip().casefold()
+            if normalized:
+                index[normalized] = entry
+
+    return index
+
+
+def _format_timestamp(seconds: float) -> str:
+    """Format seconds into MM:SS or HH:MM:SS."""
+    total = max(0, int(round(float(seconds))))
+    hours, rem = divmod(total, 3600)
+    minutes, secs = divmod(rem, 60)
+    if hours > 0:
+        return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    return f"{minutes:02d}:{secs:02d}"
+
+
+def add_extracted_term(
+    term: Dict[str, Any],
+    glossary_index: Dict[str, Dict[str, Any]],
+    indexed_segments: List[Dict[str, Any]],
+    term_registry: Dict[str, Dict[str, Any]],
+    clean_map: Optional[Dict[int, str]] = None,
+) -> bool:
+    """Validate an extracted term against transcript text, normalize via glossary, and merge duplicates."""
+    if not isinstance(term, dict):
+        return False
+
+    candidate = str(term.get("term_zh") or "").strip()
+    source_label = str(term.get("term_original") or candidate).strip()
+    if not candidate and not source_label:
+        return False
+
+    matched = (
+        glossary_index.get(candidate.casefold())
+        or glossary_index.get(source_label.casefold())
+    )
+
+    canonical_zh = str((matched or {}).get("zh") or candidate or source_label).strip()
+    if not canonical_zh:
+        return False
+
+    reg_key = canonical_zh.casefold()
+
+    surface_forms = {s.casefold() for s in (source_label, candidate, canonical_zh) if s}
+    if matched:
+        for alias in (matched.get("aliases") or []):
+            a_str = str(alias).strip()
+            if a_str:
+                surface_forms.add(a_str.casefold())
+
+    def _seg_contains_term(sid: int) -> bool:
+        raw_txt = str(indexed_segments[sid].get("text") or "").casefold()
+        clean_txt = str((clean_map or {}).get(sid, raw_txt)).casefold()
+        return any(sf in raw_txt or sf in clean_txt for sf in surface_forms)
+
+    raw_sids = [
+        sid for sid in (term.get("segment_ids") or [])
+        if isinstance(sid, int) and not isinstance(sid, bool) and 0 <= sid < len(indexed_segments)
+    ]
+    verified_sids = [sid for sid in raw_sids if _seg_contains_term(sid)]
+
+    if not verified_sids:
+        search_pool = sorted(clean_map.keys()) if clean_map else list(range(len(indexed_segments)))
+        verified_sids = [
+            sid for sid in search_pool
+            if 0 <= sid < len(indexed_segments) and _seg_contains_term(sid)
+        ]
+
+    if not verified_sids:
+        return False
+
+    times = sorted({float(indexed_segments[sid]["start"]) for sid in verified_sids})
+
+    pinyin = str((matched or {}).get("pinyin") or term.get("pinyin") or "").strip()
+    term_en = str((matched or {}).get("en") or term.get("term_en") or "").strip()
+    meaning_vi = str((matched or {}).get("vi") or term.get("meaning_vi") or "").strip()
+    explanation_vi = str(term.get("explanation_vi") or "").strip()
+    original_label = source_label or canonical_zh
+
+    if reg_key not in term_registry:
+        term_registry[reg_key] = {
+            "term_zh": canonical_zh,
+            "term_original": original_label,
+            "term_originals": [original_label],
+            "pinyin": pinyin,
+            "term_en": term_en,
+            "meaning_vi": meaning_vi,
+            "explanation_vi": explanation_vi,
+            "timestamps": times,
+            "timestamps_formatted": [_format_timestamp(t) for t in times],
+            "occurrence_count": len(times),
+        }
+    else:
+        existing = term_registry[reg_key]
+        existing_folded = {x.casefold() for x in existing["term_originals"]}
+        if original_label.casefold() not in existing_folded:
+            existing["term_originals"].append(original_label)
+
+        merged_times = sorted(set(existing["timestamps"]) | set(times))
+        existing["timestamps"] = merged_times
+        existing["timestamps_formatted"] = [_format_timestamp(t) for t in merged_times]
+        existing["occurrence_count"] = len(merged_times)
+
+        for field, value in [
+            ("pinyin", pinyin),
+            ("term_en", term_en),
+            ("meaning_vi", meaning_vi),
+            ("explanation_vi", explanation_vi),
+        ]:
+            if not existing.get(field) and value:
+                existing[field] = value
+
+    return True
+
+def validate_correction(
+    corr: Dict[str, Any],
+    indexed_segments: List[Dict[str, Any]],
+    clean_map: Dict[int, str],
+) -> Optional[Dict[str, Any]]:
+    """Verify a Gemini correction against raw ASR text and cleaned text."""
+    if not isinstance(corr, dict):
+        return None
+
+    sid = corr.get("segment_id")
+    if not isinstance(sid, int) or isinstance(sid, bool) or not (0 <= sid < len(indexed_segments)):
+        return None
+
+    orig = str(corr.get("original") or "").strip()
+    fixed = str(corr.get("corrected") or "").strip()
+    if not orig or not fixed or orig == fixed:
+        return None
+
+    raw_text = str(indexed_segments[sid].get("text") or "")
+    clean_text = str(clean_map.get(sid, raw_text))
+
+    if orig not in raw_text:
+        return None
+    if fixed not in clean_text:
+        return None
+
+    return {
+        "segment_id": sid,
+        "timestamp_sec": indexed_segments[sid]["start"],
+        "original": orig,
+        "corrected": fixed,
+        "reason": str(corr.get("reason") or "").strip(),
+    }
 
 
 def enhance_transcript(
@@ -121,7 +309,7 @@ def enhance_transcript(
     if not api_key or api_key == "DAN_KEY_CUA_BAN_VAO_DAY":
         raise RuntimeError("Chưa cấu hình GEMINI_API_KEY trong file .env")
 
-    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    model_name = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
     client = genai.Client(api_key=api_key)
 
     glossary = load_glossary()
@@ -135,6 +323,8 @@ def enhance_transcript(
             if kw_clean and kw_clean.lower() not in existing:
                 glossary_terms.append({"zh": kw_clean, "en": "", "vi": "Thuật ngữ từ slide bài giảng"})
                 existing.add(kw_clean.lower())
+
+    glossary_index = build_glossary_index(glossary_terms)
 
     indexed_segments = [
         {"id": idx, "start": seg["start"], "end": seg["end"], "text": seg["text"]}
@@ -160,40 +350,21 @@ def enhance_transcript(
                 clean_map[sid] = item["text_clean"].strip()
 
         for corr in data.get("corrections", []):
-            sid = corr.get("segment_id")
-            orig = (corr.get("original") or "").strip()
-            fixed = (corr.get("corrected") or "").strip()
-            if orig and fixed and orig != fixed:
-                ts = indexed_segments[sid]["start"] if isinstance(sid, int) and 0 <= sid < len(indexed_segments) else None
-                all_corrections.append({
-                    "segment_id": sid,
-                    "timestamp_sec": ts,
-                    "original": orig,
-                    "corrected": fixed,
-                    "reason": corr.get("reason", ""),
-                })
-
+            verified = validate_correction(corr, indexed_segments, clean_map)
+            if verified is not None:
+                all_corrections.append(verified)
         for term in data.get("terms", []):
-            key = (term.get("term_zh") or "").strip()
-            if not key:
-                continue
-            seg_ids = [sid for sid in term.get("segment_ids", []) if isinstance(sid, int) and 0 <= sid < len(indexed_segments)]
-            times = [indexed_segments[sid]["start"] for sid in seg_ids]
-            if key not in term_registry:
-                term_registry[key] = {
-                    "term_zh": key,
-                    "pinyin": term.get("pinyin", ""),
-                    "term_en": term.get("term_en", ""),
-                    "meaning_vi": term.get("meaning_vi", ""),
-                    "explanation_vi": term.get("explanation_vi", ""),
-                    "timestamps": sorted(set(times)),
-                }
-            else:
-                merged_ts = set(term_registry[key]["timestamps"]) | set(times)
-                term_registry[key]["timestamps"] = sorted(merged_ts)
+            if isinstance(term, dict):
+                add_extracted_term(
+                    term,
+                    glossary_index,
+                    indexed_segments,
+                    term_registry,
+                    clean_map,
+                )
 
         if b < total_batches - 1:
-            time.sleep(5)
+            time.sleep(1.5)
 
     layered_segments = []
     for seg in indexed_segments:

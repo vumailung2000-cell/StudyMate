@@ -1,0 +1,10 @@
+ASR EVALUATION REPORT (OpenCC=s2t, lowercase_ascii=True)
+Reference: D:\LVTN_ThS\StudyMate\results\reference_powerbi.txt (4337 chars)
+
+- Breeze INT8 (beam=1): CER=1.57% (Edit=68, S=38, D=11, I=19) | TermRecall=100.00% (24/24) | EngRecall=83.33% (10/12) | InferenceSec=143.32 | RTF=0.1609 | PeakVRAM=2307
+- Breeze INT8 (beam=3): CER=1.71% (Edit=74, S=41, D=11, I=22) | TermRecall=100.00% (24/24) | EngRecall=83.33% (10/12) | InferenceSec=196.48 | RTF=0.2206 | PeakVRAM=2339
+- Breeze INT8 (beam=5): CER=1.73% (Edit=75, S=41, D=12, I=22) | TermRecall=100.00% (24/24) | EngRecall=83.33% (10/12) | InferenceSec=220.68 | RTF=0.2477 | PeakVRAM=2403
+- Breeze INT8 + Gemini 3-Layer: CER=2.51% (Edit=109, S=87, D=14, I=8) | TermRecall=100.00% (24/24) | EngRecall=100.00% (12/12) | InferenceSec=None | RTF=None | PeakVRAM=None
+- Qwen3-ASR-0.6B: CER=5.26% (Edit=228, S=177, D=40, I=11) | TermRecall=95.83% (23/24) | EngRecall=100.00% (12/12) | InferenceSec=359.23 | RTF=0.4033 | PeakVRAM=2247
+- Paraformer: CER=6.13% (Edit=266, S=199, D=50, I=17) | TermRecall=87.50% (21/24) | EngRecall=91.67% (11/12) | InferenceSec=None | RTF=None | PeakVRAM=None
+- SenseVoice: CER=7.10% (Edit=308, S=210, D=71, I=27) | TermRecall=95.83% (23/24) | EngRecall=83.33% (10/12) | InferenceSec=None | RTF=None | PeakVRAM=None

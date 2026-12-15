@@ -4,9 +4,12 @@
 __pycache__/
 *.py[cod]
 *.bak
+*.bak.*
 
 # Khoa bi mat (TUYET DOI KHONG DAY LEN GITHUB)
 .env
+.env.*
+!.env.example
 
 # Model AI & file am thanh/video dung luong lon
 models/

@@ -1,27 +1,67 @@
 # StudyMate — 中文專業課程學習輔助系統
 
 **Master's Thesis Project:** 以 Web App 為基礎之國際學生中文專業課程學習輔助系統建置與評估  
-*(Xây dựng và đánh giá hệ thống Web App hỗ trợ học tập các môn chuyên ngành bằng tiếng Trung cho sinh viên quốc tế)*
+*(Xây dựng và đánh giá hệ thống Web App hỗ trợ học tập các môn chuyên ngành bằng tiếng Trung cho sinh viên quốc tế tại Đài Loan)*
 
-## Kiến trúc hệ thống (Hybrid Architecture)
-1. **Local ASR (Offline trên GTX 1650 4GB VRAM):** `Breeze-ASR-25 (CTranslate2 INT8)` + `VAD` + `OpenCC (s2tw)` xử lý nhận diện giọng nói tiếng Trung–Anh (code-switching) và tạo mốc thời gian.
-2. **Controlled LLM Post-Processing (3-Layer Architecture):** Sử dụng `Gemini API` kết hợp từ điển thuật ngữ chuyên ngành (`data/glossary_powerbi.json`) để:
-   - **Layer 1:** Giữ nguyên bản ghi ASR gốc.
-   - **Layer 2:** Thêm dấu câu, sửa lỗi đồng âm có nhật ký đối chiếu (`corrections`), không viết lại ý giảng viên.
-   - **Layer 3:** Trích xuất thuật ngữ chuyên ngành kèm Pinyin, tiếng Anh và giải thích tiếng Việt theo ngữ cảnh.
-3. **Web App (FastAPI + UI):** Giao diện tải bài giảng, xem bản ghi 3 lớp, tra cứu thuật ngữ và tải TXT/SRT/JSON.
+---
 
-## Kết quả thử nghiệm sơ bộ (File bài giảng Power BI 14 phút 51 giây)
-| Mô hình | Thiết bị | Thời gian chạy | Tốc độ | RTF | Peak VRAM | Dấu câu |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Breeze-ASR-25 (INT8)** | GTX 1650 (4GB) | 248.29s | 3.59x | 0.2787 | 2,915 MB | 0 (cần hậu kỳ) |
-| **Qwen3-ASR-0.6B (FP16)** | GTX 1650 (4GB) | 359.23s | 2.48x | 0.4033 | 2,247 MB | 317 |
-| **Breeze INT8 + Gemini Post-Process** | Hybrid | +4 lô API | — | — | — | Đầy đủ (sửa 42 lỗi, trích 24 thuật ngữ) |
+## 1. Kiến trúc hệ thống (3-Layer Hybrid Architecture)
 
-## Tiến độ hiện tại
-- [x] Khảo sát & benchmark các mô hình ASR (Paraformer, SenseVoiceSmall, Whisper Small, Breeze ASR 25, Qwen3-ASR-0.6B)
-- [x] Xây dựng Backend FastAPI (`/transcribe`, `/enhance`, `/ui`)
-- [x] Xây dựng pipeline hậu kỳ 3 lớp & trích xuất thuật ngữ có nhật ký sửa lỗi
-- [ ] Nâng cấp giao diện học tập & đóng gói PWA
-- [ ] Tích hợp RAG đọc slide bài giảng (PDF/PPTX) và hỏi đáp
-- [ ] Đánh giá định lượng (CER, KER) và thực nghiệm người dùng (SUS)
+1. **Local ASR (Offline trên NVIDIA GTX 1650 4GB VRAM):**
+   - Mô hình: `Breeze-ASR-25` (`CTranslate2 INT8` + `Silero VAD` + `Hotwords` + `OpenCC`, cấu hình tại `app/config.py`).
+   - Backend: `FastAPI` (`app/main.py`) nạp model một lần trong `lifespan`, khóa luồng GPU bằng `asr_lock`, chuyển đổi âm thanh/video qua `FFmpeg` (16 kHz mono WAV).
+2. **Controlled LLM Post-Processing (`app/llm_postprocess.py` + `data/glossary_powerbi.json`):**
+   - **Layer 1 (Raw ASR):** Bảo toàn nguyên vẹn văn bản nhận diện gốc và mốc thời gian.
+   - **Layer 2 (Controlled Proofreading):** Bổ sung dấu câu Phồn thể Đài Loan, sửa lỗi đồng âm/code-switching có kiểm chứng đối chiếu (`validate_correction`), chuẩn hóa bí danh thuật ngữ mà không viết lại ý giảng viên.
+   - **Layer 3 (Contextual Terminology):** Trích xuất thuật ngữ chuyên ngành đã đối chiếu thực tế trên câu (`add_extracted_term`), kèm Pinyin, tiếng Anh, nghĩa tiếng Việt và giải thích theo ngữ cảnh bài giảng.
+3. **Web App (`/ui` – `app/static/index.html`):**
+   - Giao diện 3 cột: tải bài giảng & nhập từ khóa slide / trình phát audio đồng bộ mốc thời gian & chuyển đổi Layer 1–2 / thẻ thuật ngữ & nhật ký AI sửa lỗi.
+   - Xuất kết quả học tập: `TXT`, `SRT` (hỗ trợ cả phụ đề gốc và phụ đề Layer 2 đã chuẩn hóa), `JSON` đầy đủ 3 lớp.
+4. **Công cụ đối chiếu & xác minh độc lập (`StudyMate Transcript Verification`):**
+   - Đối chiếu 3 nguồn (`NotebookLM`, `Breeze ASR`, `Paraformer`), phân loại 5 mức đồng thuận, gắn cờ thuật ngữ/bí danh/code-switching và xuất báo cáo HTML cục bộ hỗ trợ **3 ngôn ngữ giao diện (`vi` / `en` / `zh-TW`)** kèm trình phát audio kiểm chứng (`scripts/verify_transcripts.py`, hướng dẫn chi tiết tại `docs/transcript_verification_guide.md`).
+
+---
+
+## 2. Kết quả thực nghiệm định lượng (Bài giảng Power BI 890.81 giây / ~14p51s, GTX 1650 4GB)
+
+### 2.1. So sánh cấu hình `beam_size` trên Breeze ASR 25 (INT8, VAD=True, OpenCC=`s2t`)
+*(Nguồn dữ liệu: `benchmark_out/beam_study_20261215/`)*
+
+| Cấu hình | Nạp model | Thời gian nhận diện | Tốc độ | RTF | Peak VRAM | CER (`s2t`) | CER (`s2twp` đồng bộ từ vựng) | Term Recall | English Recall |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Breeze INT8 (`beam=1`)** | 2.58s | **143.32s** | **6.22x** | **0.1609** | **2,307 MB** | **1.57%** | **1.57%** | **100.00%** | 83.33% |
+| **Breeze INT8 (`beam=3`)** | 2.42s | 196.48s | 4.53x | 0.2206 | 2,339 MB | 1.71% | 1.71% | **100.00%** | 83.33% |
+| **Breeze INT8 (`beam=5`)** | 2.43s | 220.68s | 4.04x | 0.2477 | 2,403 MB | 1.73% | 1.73% | **100.00%** | 83.33% |
+
+### 2.2. So sánh toàn hệ thống với các mô hình đối chiếu (Chuẩn hóa đồng bộ Phồn thể Đài Loan)
+
+| Hệ thống / Mô hình | Thời gian chạy | Tốc độ | RTF | Peak VRAM | CER (%) | S / D / I | Term Recall | English Recall |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **StudyMate (Breeze INT8 + Gemini 3-Layer)** | ASR + 4 lô LLM | — | — | — | **0.97%** | **23 / 14 / 5** | **100.00%** | **100.00%** |
+| **Breeze-ASR-25 INT8 (`beam=1`)** | 143.32s | 6.22x | 0.1609 | 2,307 MB | 1.57% | 38 / 11 / 19 | 96.15%–100% | 83.33% |
+| **Qwen3-ASR-0.6B (FP16)** | 359.23s | 2.48x | 0.4033 | 2,247 MB | 3.34% | 97 / 40 / 8 | 96.15% | 100.00% |
+| **FunASR Paraformer** | — | — | — | — | 4.22% | 121 / 49 / 13 | 84.62% | 91.67% |
+| **SenseVoiceSmall** | — | — | — | — | 5.18% | 130 / 71 / 24 | 92.31% | 83.33% |
+
+---
+
+## 3. Hướng dẫn khởi chạy nhanh (PowerShell)
+
+```powershell
+# 1. Khởi động Web App StudyMate (sau khi cấu hình .env theo .env.example)
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+# Mở giao diện học tập tại: http://127.0.0.1:8000/ui
+# Kiểm tra trạng thái hệ thống: http://127.0.0.1:8000/health
+
+# 2. Tạo báo cáo đối chiếu & xác minh Transcript (HTML 3 ngôn ngữ vi / en / zh-TW)
+.\.venv\Scripts\python.exe .\scripts\verify_transcripts.py `
+    --notebooklm .\results\reference_powerbi.txt `
+    --breeze .\benchmark_out\beam_study_20261215\breeze_int8_beam1.json `
+    --paraformer .\results\paraformer_full_traditional.txt `
+    --glossary .\data\glossary_powerbi.json `
+    --audio .\benchmark_out\Thu_nghiem_16k.wav `
+    --run-prefix powerbi
+
+# 3. Chạy toàn bộ kiểm thử tự động (Unit + Integration + Multilingual HTML)
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```

@@ -1,0 +1,1 @@
+"""StudyMate Transcript Verification package."""

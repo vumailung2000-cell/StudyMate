@@ -5,7 +5,13 @@
     {"zh": "資料表", "en": "Data Table", "vi": "Bảng dữ liệu"},
     {"zh": "工作表", "en": "Worksheet", "vi": "Trang tính (trong Excel)"},
     {"zh": "欄位", "en": "Column / Field", "vi": "Cột / Trường dữ liệu"},
-    {"zh": "合併欄位", "en": "Merged Cells", "vi": "Ô bị gộp"},
+    {
+  "zh": "合併儲存格",
+  "pinyin": "hé bìng chǔ cún gé",
+  "en": "Merged Cells",
+  "vi": "Ô được gộp",
+  "aliases": ["合併欄位"]
+    },
     {"zh": "資料型別", "en": "Data Type", "vi": "Kiểu dữ liệu"},
     {"zh": "關聯", "en": "Relationship", "vi": "Mối quan hệ liên kết giữa các bảng"},
     {"zh": "RELATED 函式", "en": "RELATED Function", "vi": "Hàm DAX lấy dữ liệu từ bảng có liên kết"},
