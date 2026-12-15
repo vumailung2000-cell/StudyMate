@@ -455,12 +455,20 @@ from app.llm_postprocess import (
     enhance_transcript,
     generate_study_summary,
 )
+from app.slide_parser import (
+    extract_keywords_from_slides,
+    extract_text_from_slide_bytes,
+)
+
+SLIDE_ALLOWED_EXTENSIONS = {".pdf", ".pptx"}
 
 
 class EnhanceRequest(BaseModel):
     segments: list
     course_name: str = "商業智慧與 Power BI（資料視覺化）"
     extra_keywords: list[str] = []
+    slide_keywords: list[str] = []
+    slide_pages: Optional[list[dict[str, Any]]] = None
     lecture_id: Optional[int] = None
     file_name: Optional[str] = None
     title: Optional[str] = None
@@ -470,6 +478,7 @@ class AskRequest(BaseModel):
     question: str
     lecture_id: Optional[int] = None
     segments: Optional[list[dict[str, Any]]] = None
+    slide_pages: Optional[list[dict[str, Any]]] = None
     course_name: str = "商業智慧與 Power BI（資料視覺化）"
     ui_lang: str = "vi"
 
@@ -515,6 +524,43 @@ def _resolve_lecture_context(
     )
 
 
+@app.post("/slides/parse")
+def parse_slides(file: UploadFile = File(...)):
+    """Parse an uploaded .pdf or .pptx slide deck into per-page text and domain keywords."""
+    original_name = Path(file.filename or "").name
+    suffix = Path(original_name).suffix.lower()
+    if suffix not in SLIDE_ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported slide format. Only .pdf and .pptx are supported.",
+        )
+
+    try:
+        file_bytes = file.file.read(MAX_FILE_SIZE + 1)
+    finally:
+        file.file.close()
+
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded slide file is empty.")
+    if len(file_bytes) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="Slide file exceeds the 200 MB limit.")
+
+    try:
+        pages = extract_text_from_slide_bytes(file_bytes, original_name)
+        keywords = extract_keywords_from_slides(pages)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to parse slide file: {exc}")
+
+    return {
+        "filename": original_name,
+        "page_count": len(pages),
+        "pages": pages,
+        "keywords": keywords,
+    }
+
+
 @app.post("/enhance")
 def enhance_lecture(req: EnhanceRequest):
     try:
@@ -522,6 +568,7 @@ def enhance_lecture(req: EnhanceRequest):
             segments=req.segments,
             course_name=req.course_name,
             extra_keywords=req.extra_keywords,
+            slide_keywords=req.slide_keywords,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -532,7 +579,14 @@ def enhance_lecture(req: EnhanceRequest):
             enhanced.get("segments") or req.segments,
         )
         saved_id = None
-        if req.lecture_id is not None and update_lecture_enhanced(req.lecture_id, enhanced, title=req.title):
+        slide_kws = req.slide_keywords if req.slide_keywords else None
+        if req.lecture_id is not None and update_lecture_enhanced(
+            req.lecture_id,
+            enhanced,
+            title=req.title,
+            slide_pages=req.slide_pages,
+            slide_keywords=slide_kws,
+        ):
             saved_id = req.lecture_id
         else:
             stub_asr = {
@@ -544,7 +598,13 @@ def enhance_lecture(req: EnhanceRequest):
                     else 0.0
                 },
             }
-            saved_id = save_lecture(stub_asr, title=req.title, enhanced_payload=enhanced)
+            saved_id = save_lecture(
+                stub_asr,
+                title=req.title,
+                enhanced_payload=enhanced,
+                slide_pages=req.slide_pages,
+                slide_keywords=slide_kws,
+            )
         enhanced["lecture_id"] = saved_id
     except Exception as db_exc:
         print("SQLite enhance persist warning:", db_exc)
@@ -589,12 +649,18 @@ def ask_lecture(req: AskRequest):
         req.segments,
         default_course=req.course_name,
     )
+    resolved_slides = req.slide_pages
+    if not resolved_slides and req.lecture_id is not None:
+        record = get_lecture(req.lecture_id)
+        if record:
+            resolved_slides = record.get("slide_pages") or None
     try:
         return answer_lecture_question(
             segments=segs,
             question=req.question,
             course_name=course,
             ui_lang=req.ui_lang,
+            slide_pages=resolved_slides,
         )
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))

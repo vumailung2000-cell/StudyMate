@@ -47,6 +47,8 @@ def init_db(db_path: Path | str | None = None) -> Path:
                 language TEXT NOT NULL DEFAULT 'zh',
                 asr_json TEXT NOT NULL,
                 enhanced_json TEXT,
+                slide_pages_json TEXT,
+                slide_keywords_json TEXT,
                 created_at TEXT NOT NULL
             );
 
@@ -63,6 +65,14 @@ def init_db(db_path: Path | str | None = None) -> Path:
             );
             """
         )
+        # Backward-compatible migration for existing databases
+        existing_cols = {
+            row["name"] for row in conn.execute("PRAGMA table_info(lectures)").fetchall()
+        }
+        if "slide_pages_json" not in existing_cols:
+            conn.execute("ALTER TABLE lectures ADD COLUMN slide_pages_json TEXT")
+        if "slide_keywords_json" not in existing_cols:
+            conn.execute("ALTER TABLE lectures ADD COLUMN slide_keywords_json TEXT")
     return target
 
 
@@ -70,9 +80,11 @@ def save_lecture(
     asr_payload: dict[str, Any],
     title: str | None = None,
     enhanced_payload: dict[str, Any] | None = None,
+    slide_pages: list[dict[str, Any]] | None = None,
+    slide_keywords: list[str] | None = None,
     db_path: Path | str | None = None,
 ) -> int:
-    """Insert a lecture record with Layer 1 (and optional Layer 2) JSON."""
+    """Insert a lecture record with Layer 1 (and optional Layer 2 & slide) JSON."""
     init_db(db_path)
     file_name = str(asr_payload.get("file_name") or "lecture.wav").strip()
     final_title = (title or Path(file_name).stem or "Bài giảng StudyMate").strip()
@@ -89,14 +101,29 @@ def save_lecture(
     now = datetime.now().isoformat(timespec="seconds")
     asr_str = json.dumps(asr_payload, ensure_ascii=False)
     enh_str = json.dumps(enhanced_payload, ensure_ascii=False) if enhanced_payload is not None else None
+    slide_pages_str = json.dumps(slide_pages, ensure_ascii=False) if slide_pages is not None else None
+    slide_keywords_str = json.dumps(slide_keywords, ensure_ascii=False) if slide_keywords is not None else None
 
     with _connect(db_path) as conn:
         cur = conn.execute(
             """
-            INSERT INTO lectures (title, file_name, duration_seconds, language, asr_json, enhanced_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO lectures (
+                title, file_name, duration_seconds, language,
+                asr_json, enhanced_json, slide_pages_json, slide_keywords_json, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (final_title, file_name, round(duration, 2), language, asr_str, enh_str, now),
+            (
+                final_title,
+                file_name,
+                round(duration, 2),
+                language,
+                asr_str,
+                enh_str,
+                slide_pages_str,
+                slide_keywords_str,
+                now,
+            ),
         )
         return int(cur.lastrowid)
 
@@ -105,22 +132,31 @@ def update_lecture_enhanced(
     lecture_id: int,
     enhanced_payload: dict[str, Any],
     title: str | None = None,
+    slide_pages: list[dict[str, Any]] | None = None,
+    slide_keywords: list[str] | None = None,
     db_path: Path | str | None = None,
 ) -> bool:
-    """Attach Layer 2 & Layer 3 post-processing JSON to an existing lecture."""
+    """Attach Layer 2 & Layer 3 post-processing JSON (and optional slide data) to an existing lecture."""
     init_db(db_path)
     enh_str = json.dumps(enhanced_payload, ensure_ascii=False)
+    updates = ["enhanced_json = ?"]
+    params: list[Any] = [enh_str]
+    if title:
+        updates.append("title = ?")
+        params.append(title.strip())
+    if slide_pages is not None:
+        updates.append("slide_pages_json = ?")
+        params.append(json.dumps(slide_pages, ensure_ascii=False))
+    if slide_keywords is not None:
+        updates.append("slide_keywords_json = ?")
+        params.append(json.dumps(slide_keywords, ensure_ascii=False))
+    params.append(lecture_id)
+
     with _connect(db_path) as conn:
-        if title:
-            cur = conn.execute(
-                "UPDATE lectures SET enhanced_json = ?, title = ? WHERE id = ?",
-                (enh_str, title.strip(), lecture_id),
-            )
-        else:
-            cur = conn.execute(
-                "UPDATE lectures SET enhanced_json = ? WHERE id = ?",
-                (enh_str, lecture_id),
-            )
+        cur = conn.execute(
+            f"UPDATE lectures SET {', '.join(updates)} WHERE id = ?",
+            tuple(params),
+        )
         return cur.rowcount > 0
 
 
@@ -131,7 +167,9 @@ def list_lectures(limit: int = 100, db_path: Path | str | None = None) -> list[d
         rows = conn.execute(
             """
             SELECT id, title, file_name, duration_seconds, language,
-                   (enhanced_json IS NOT NULL) AS has_enhanced, created_at
+                   (enhanced_json IS NOT NULL) AS has_enhanced,
+                   (slide_pages_json IS NOT NULL AND slide_pages_json != '[]') AS has_slides,
+                   created_at
             FROM lectures
             ORDER BY id DESC
             LIMIT ?
@@ -146,6 +184,7 @@ def list_lectures(limit: int = 100, db_path: Path | str | None = None) -> list[d
             "duration_seconds": float(r["duration_seconds"]),
             "language": r["language"],
             "has_enhanced": bool(r["has_enhanced"]),
+            "has_slides": bool(r["has_slides"]),
             "created_at": r["created_at"],
         }
         for r in rows
@@ -153,7 +192,7 @@ def list_lectures(limit: int = 100, db_path: Path | str | None = None) -> list[d
 
 
 def get_lecture(lecture_id: int, db_path: Path | str | None = None) -> dict[str, Any] | None:
-    """Fetch a single lecture including full Layer 1 & Layer 2 JSON payloads."""
+    """Fetch a single lecture including full Layer 1, Layer 2, and optional slide JSON payloads."""
     init_db(db_path)
     with _connect(db_path) as conn:
         row = conn.execute("SELECT * FROM lectures WHERE id = ?", (lecture_id,)).fetchone()
@@ -161,6 +200,8 @@ def get_lecture(lecture_id: int, db_path: Path | str | None = None) -> dict[str,
         return None
     asr_data = json.loads(row["asr_json"]) if row["asr_json"] else {}
     enh_data = json.loads(row["enhanced_json"]) if row["enhanced_json"] else None
+    slide_pages = json.loads(row["slide_pages_json"]) if row["slide_pages_json"] else []
+    slide_keywords = json.loads(row["slide_keywords_json"]) if row["slide_keywords_json"] else []
     return {
         "id": int(row["id"]),
         "title": row["title"],
@@ -170,6 +211,8 @@ def get_lecture(lecture_id: int, db_path: Path | str | None = None) -> dict[str,
         "created_at": row["created_at"],
         "asr": asr_data,
         "enhanced": enh_data,
+        "slide_pages": slide_pages,
+        "slide_keywords": slide_keywords,
     }
 
 

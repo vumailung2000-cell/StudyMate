@@ -4,6 +4,7 @@ Metrics computed:
 1. CER (Character Error Rate) & S/D/I breakdown + relative CER reduction.
 2. Punctuation Recovery Rate (Boundary-aligned Precision, Recall, F1, and total clause punctuation count).
 3. Domain Term Accuracy (Canonical concept accuracy & occurrence accuracy against course glossary).
+4. KER (Keyword Error Rate % = (S_kw + D_kw + I_kw) / N_kw * 100%) & relative error rate reduction (RERR %), following Zhang et al. (IEEE Access 2026).
 
 Outputs both Markdown (.md) and CSV (.csv) tables ready for Master's thesis chapters.
 """
@@ -175,6 +176,112 @@ def compute_domain_term_accuracy(
     }
 
 
+def _find_keyword_spans(
+    text: str,
+    surface_to_canonical: list[tuple[str, str]],
+) -> list[tuple[int, int, str]]:
+    """Greedy longest-match-first scan returning non-overlapping (start, end, canonical) spans."""
+    spans: list[tuple[int, int, str]] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        matched = False
+        for surface, canonical in surface_to_canonical:
+            if text.startswith(surface, i):
+                spans.append((i, i + len(surface), canonical))
+                i += len(surface)
+                matched = True
+                break
+        if not matched:
+            i += 1
+    return spans
+
+
+def compute_keyword_error_rate(
+    ref_chars: str,
+    hyp_chars: str,
+    glossary_terms: list[dict[str, Any]],
+    converter: OpenCC,
+) -> dict[str, Any]:
+    """Compute KER = (S_kw + D_kw + I_kw) / N_kw * 100% (Zhang et al., IEEE Access 2026)."""
+    ref_patterns: list[tuple[str, str]] = []
+    hyp_patterns: list[tuple[str, str]] = []
+    seen_ref: set[str] = set()
+    seen_hyp: set[str] = set()
+
+    for entry in glossary_terms:
+        zh = str(entry.get("zh") or "").strip()
+        if not zh:
+            continue
+        canonical, _, _ = extract_chars_and_punct_boundaries(zh, converter)
+        if not canonical:
+            continue
+        if canonical not in seen_ref:
+            ref_patterns.append((canonical, canonical))
+            seen_ref.add(canonical)
+        if canonical not in seen_hyp:
+            hyp_patterns.append((canonical, canonical))
+            seen_hyp.add(canonical)
+        for alias in entry.get("aliases") or []:
+            alias_norm, _, _ = extract_chars_and_punct_boundaries(str(alias).strip(), converter)
+            if alias_norm and alias_norm not in seen_ref:
+                ref_patterns.append((alias_norm, canonical))
+                seen_ref.add(alias_norm)
+
+    ref_patterns.sort(key=lambda item: len(item[0]), reverse=True)
+    hyp_patterns.sort(key=lambda item: len(item[0]), reverse=True)
+
+    ref_spans = _find_keyword_spans(ref_chars, ref_patterns)
+    hyp_spans = _find_keyword_spans(hyp_chars, hyp_patterns)
+    n_kw = len(ref_spans)
+
+    opcodes = Levenshtein.opcodes(ref_chars, hyp_chars)
+    s_kw = 0
+    d_kw = 0
+    aligned_hyp_intervals: list[tuple[int, int]] = []
+
+    for r_start, r_end, canonical in ref_spans:
+        h_min: int | None = None
+        h_max: int | None = None
+        for op in opcodes:
+            if op.src_end <= r_start or op.src_start >= r_end:
+                continue
+            if op.tag == "equal":
+                ov_s = max(r_start, op.src_start)
+                ov_e = min(r_end, op.src_end)
+                hs = op.dest_start + (ov_s - op.src_start)
+                he = op.dest_start + (ov_e - op.src_start)
+            elif op.tag == "replace":
+                hs, he = op.dest_start, op.dest_end
+            else:
+                continue
+            if he > hs:
+                h_min = hs if h_min is None else min(h_min, hs)
+                h_max = he if h_max is None else max(h_max, he)
+
+        if h_min is None or h_max is None:
+            d_kw += 1
+        else:
+            aligned_hyp_intervals.append((h_min, h_max))
+            if hyp_chars[h_min:h_max] != canonical:
+                s_kw += 1
+
+    i_kw = sum(
+        1
+        for hs, he, _ in hyp_spans
+        if not any(hs < ah_e and he > ah_s for ah_s, ah_e in aligned_hyp_intervals)
+    )
+
+    ker_pct = round(((s_kw + d_kw + i_kw) / n_kw) * 100.0, 2) if n_kw > 0 else 0.0
+    return {
+        "ker_ref_keywords": n_kw,
+        "ker_substitutions": s_kw,
+        "ker_deletions": d_kw,
+        "ker_insertions": i_kw,
+        "ker_percent": ker_pct,
+    }
+
+
 def evaluate_single_layer(
     label: str,
     ref_text: str,
@@ -204,6 +311,7 @@ def evaluate_single_layer(
 
     punct = compute_punctuation_metrics(ref_chars, ref_punct, hyp_chars, hyp_punct)
     terms = compute_domain_term_accuracy(ref_chars, hyp_chars, glossary_terms, converter)
+    ker = compute_keyword_error_rate(ref_chars, hyp_chars, glossary_terms, converter)
 
     return {
         "Layer": label,
@@ -219,6 +327,11 @@ def evaluate_single_layer(
         "PunctRecall_Percent": punct["punct_recall_percent"],
         "PunctPrecision_Percent": punct["punct_precision_percent"],
         "PunctF1_Percent": punct["punct_f1_percent"],
+        "KER_RefKeywords": ker["ker_ref_keywords"],
+        "KER_Substitutions": ker["ker_substitutions"],
+        "KER_Deletions": ker["ker_deletions"],
+        "KER_Insertions": ker["ker_insertions"],
+        "KER_Percent": ker["ker_percent"],
         "MatchedTermConcepts": terms["matched_term_concepts"],
         "RefTermConcepts": terms["ref_term_concepts"],
         "DomainTermAccuracy_Percent": terms["term_concept_accuracy_percent"],
@@ -246,10 +359,17 @@ def evaluate_layer1_vs_layer2(
         if r1["CER_Percent"] > 0
         else 0.0
     )
+    ker_rerr = (
+        round(((r1["KER_Percent"] - r2["KER_Percent"]) / r1["KER_Percent"]) * 100.0, 2)
+        if r1["KER_Percent"] > 0
+        else 0.0
+    )
     summary = {
         "opencc_config": opencc_config,
         "cer_abs_delta_percent": round(r2["CER_Percent"] - r1["CER_Percent"], 2),
         "cer_relative_reduction_percent": rel_cer_reduction,
+        "ker_abs_delta_percent": round(r2["KER_Percent"] - r1["KER_Percent"], 2),
+        "ker_rerr_percent": ker_rerr,
         "punct_recall_gain_percent": round(r2["PunctRecall_Percent"] - r1["PunctRecall_Percent"], 2),
         "punct_f1_gain_percent": round(r2["PunctF1_Percent"] - r1["PunctF1_Percent"], 2),
         "domain_term_accuracy_gain_percent": round(
@@ -263,27 +383,30 @@ def format_markdown_report(rows: list[dict[str, Any]], summary: dict[str, Any], 
     lines = [
         "# Báo cáo Đánh giá Định lượng Hậu xử lý 3 Lớp (StudyMate Thesis Evaluation)",
         "",
-        f"- **Bản chuẩn (Ground Truth):** `{ref_name}` (`{rows[0]['ReferenceChars']}` ký tự chuẩn hóa, `{rows[0]['RefClausePunct']}` dấu câu)",
+        f"- **Bản chuẩn (Ground Truth):** `{ref_name}` (`{rows[0]['ReferenceChars']}` ký tự chuẩn hóa, `{rows[0]['RefClausePunct']}` dấu câu, `{rows[0]['KER_RefKeywords']}` lượt thuật ngữ chuyên ngành)",
         f"- **Chuẩn hóa OpenCC khi đối chiếu:** `{summary['opencc_config']}`",
         "",
-        "| Phiên bản Transcript | CER (%) | S / D / I | Dấu câu (Hyp/Ref) | Khôi phục dấu câu Recall (%) | Punctuation F1 (%) | Domain Term Accuracy (%) | Term Occurrence (%) |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Phiên bản Transcript | CER (%) | S / D / I | Dấu câu (Hyp/Ref) | Khôi phục dấu câu Recall (%) | Punctuation F1 (%) | KER (%) | S_kw / D_kw / I_kw | Domain Term Accuracy (%) | Term Occurrence (%) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in rows:
         sdi = f"{r['Substitutions']} / {r['Deletions']} / {r['Insertions']}"
         p_cnt = f"{r['HypClausePunct']} / {r['RefClausePunct']}"
+        kw_sdi = f"{r['KER_Substitutions']} / {r['KER_Deletions']} / {r['KER_Insertions']}"
         t_con = f"{r['DomainTermAccuracy_Percent']:.2f}% ({r['MatchedTermConcepts']}/{r['RefTermConcepts']})"
         t_occ = f"{r['TermOccurrenceAccuracy_Percent']:.2f}% ({r['MatchedTermOccurrences']}/{r['RefTermOccurrences']})"
         lines.append(
             f"| **{r['Layer']}** | **{r['CER_Percent']:.2f}%** | {sdi} | {p_cnt} | "
-            f"{r['PunctRecall_Percent']:.2f}% | {r['PunctF1_Percent']:.2f}% | {t_con} | {t_occ} |"
+            f"{r['PunctRecall_Percent']:.2f}% | {r['PunctF1_Percent']:.2f}% | "
+            f"**{r['KER_Percent']:.2f}%** | {kw_sdi} | {t_con} | {t_occ} |"
         )
 
     lines.extend(
         [
             "",
             "## Tổng hợp mức cải thiện từ Lớp 1 → Lớp 2",
-            f"- **Giảm CER tương đối:** `{summary['cer_relative_reduction_percent']:+.2f}%` (thay đổi tuyệt đối `{summary['cer_abs_delta_percent']:+.2f}%`)",
+            f"- **Giảm CER tương đối (RERR):** `{summary['cer_relative_reduction_percent']:+.2f}%` (thay đổi tuyệt đối `{summary['cer_abs_delta_percent']:+.2f}%`)",
+            f"- **Giảm KER tương đối (RERR của KER):** `{summary['ker_rerr_percent']:+.2f}%` (thay đổi tuyệt đối `{summary['ker_abs_delta_percent']:+.2f}%`, theo Zhang et al., IEEE Access 2026)",
             f"- **Tăng tỷ lệ khôi phục dấu câu (Recall):** `+{summary['punct_recall_gain_percent']:.2f}%` (`F1 +{summary['punct_f1_gain_percent']:.2f}%`)",
             f"- **Tăng độ chính xác thuật ngữ chuẩn (Domain Term Accuracy):** `{summary['domain_term_accuracy_gain_percent']:+.2f}%`",
             "",
@@ -304,10 +427,18 @@ def write_evaluation_reports(
 
     out_md.write_text(format_markdown_report(rows, summary, ref_name), encoding="utf-8")
 
+    summary_row = {
+        "Layer": "Summary: RERR / Gain (Layer 1 -> Layer 2)",
+        "CER_Percent": f"RERR {summary['cer_relative_reduction_percent']:+.2f}%",
+        "PunctF1_Percent": f"{summary['punct_f1_gain_percent']:+.2f}%",
+        "KER_Percent": f"RERR {summary['ker_rerr_percent']:+.2f}%",
+        "DomainTermAccuracy_Percent": f"{summary['domain_term_accuracy_gain_percent']:+.2f}%",
+    }
     with out_csv.open("w", newline="", encoding="utf-8-sig") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
         writer.writeheader()
         writer.writerows(rows)
+        writer.writerow(summary_row)
 
 
 def _load_text_source(path: Path, field: str | None = None) -> str:
