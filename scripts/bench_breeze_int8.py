@@ -8,6 +8,21 @@ import time
 import wave
 from pathlib import Path
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from app.config import (
+    ASR_COMPUTE_TYPE,
+    ASR_LANGUAGE,
+    ASR_TASK,
+    ASR_BEAM_SIZE,
+    ASR_VAD_FILTER,
+    ASR_CONDITION_ON_PREVIOUS_TEXT,
+    DEFAULT_HOTWORDS,
+    OPENCC_CONFIG,
+)
+
 from opencc import OpenCC
 
 
@@ -64,8 +79,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--wav", default=r".\benchmark_out\Thu_nghiem_16k.wav")
     parser.add_argument("--model", required=True, help="Đường dẫn thư mục model CTranslate2 của Breeze ASR 25")
-    parser.add_argument("--compute-type", default="int8", choices=["int8", "float32", "int8_float32"])
-    parser.add_argument("--prompt", default="", help="Tùy chọn: chuỗi thuật ngữ tiếng Trung phồn thể")
+    parser.add_argument(
+        "--compute-type",
+        default=ASR_COMPUTE_TYPE,
+        choices=["int8", "float32", "int8_float32"],
+    )
+    parser.add_argument(
+        "--hotwords",
+        default=DEFAULT_HOTWORDS,
+        help="Danh sách thuật ngữ dùng chung với API và chương trình nhận diện.",
+    )
+    parser.add_argument(
+        "--prompt",
+        default="",
+        help="Initial prompt tùy chọn cho một thí nghiệm riêng.",
+    )
     parser.add_argument("--out", default=r".\benchmark_out\breeze_int8.json")
     args = parser.parse_args()
 
@@ -73,7 +101,7 @@ def main():
     from faster_whisper import WhisperModel
 
     duration = get_wav_duration(args.wav)
-    cc = OpenCC("s2twp")
+    cc = OpenCC(OPENCC_CONFIG)
 
     monitor = VRAMMonitor()
     monitor.start()
@@ -86,9 +114,13 @@ def main():
     t1 = time.perf_counter()
     segments_iter, info = model.transcribe(
         args.wav,
-        language="zh",
-        vad_filter=True,
+        language=ASR_LANGUAGE,
+        task=ASR_TASK,
+        beam_size=ASR_BEAM_SIZE,
+        vad_filter=ASR_VAD_FILTER,
+        hotwords=args.hotwords or None,
         initial_prompt=args.prompt if args.prompt else None,
+        condition_on_previous_text=ASR_CONDITION_ON_PREVIOUS_TEXT,
     )
 
     segments = []
@@ -117,6 +149,8 @@ def main():
         "peak_vram_mb": peak_vram,
         "segment_count": len(segments),
         "prompt_used": args.prompt,
+        "hotwords_used": args.hotwords,
+        "opencc_config": OPENCC_CONFIG,
         "text_traditional": trad_text,
         "segments": segments,
     }
