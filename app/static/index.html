@@ -168,6 +168,10 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <button type="button" onclick="openDrawer('lectures')" class="btn-forest px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 border-emerald-400/40">
+          <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span data-i18n="drawer.open_btn">Lịch sử &amp; Sổ tay</span>
+        </button>
         <button type="button" onclick="downloadTXT()" class="btn-forest px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5">
           <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
           <span data-i18n="export.txt">Tải TXT</span>
@@ -283,14 +287,30 @@
           </button>
         </div>
 
-        <!-- Layer Tabs -->
-        <div class="inline-flex rounded-xl bg-[#12241e] border border-emerald-400/20 p-1 text-xs">
-          <button id="tabLayer2" type="button" onclick="switchLayer(2)" class="px-3.5 py-1.5 rounded-lg font-semibold pill-active transition" data-i18n="layer.clean">
-            Lớp 2: Đã chuẩn hóa
+        <!-- Layer Tabs + Summary/Flashcards Trigger -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-xl bg-[#12241e] border border-emerald-400/20 p-1 text-xs">
+            <button id="tabLayer2" type="button" onclick="switchLayer(2)" class="px-3.5 py-1.5 rounded-lg font-semibold pill-active transition" data-i18n="layer.clean">
+              Lớp 2: Đã chuẩn hóa
+            </button>
+            <button id="tabLayer1" type="button" onclick="switchLayer(1)" class="px-3.5 py-1.5 rounded-lg font-medium text-[#9cb8ad] hover:text-emerald-200 transition" data-i18n="layer.raw">
+              Lớp 1: Gốc ASR
+            </button>
+          </div>
+
+          <button id="btnSummarize" type="button" onclick="runSummary()" class="btn-forest px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+            <span data-i18n="summary.btn_generate">Tóm tắt &amp; Thẻ ôn tập</span>
           </button>
-          <button id="tabLayer1" type="button" onclick="switchLayer(1)" class="px-3.5 py-1.5 rounded-lg font-medium text-[#9cb8ad] hover:text-emerald-200 transition" data-i18n="layer.raw">
-            Lớp 1: Gốc ASR
-          </button>
+        </div>
+
+        <!-- Collapsible Structured Summary & Flashcards Panel -->
+        <div id="summaryCard" class="hidden forest-card rounded-2xl p-3.5 select-text">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-emerald-300" data-i18n="summary.panel_title">Tóm tắt cấu trúc &amp; Thẻ ôn tập nhanh</span>
+            <button id="btnToggleSummaryBody" type="button" onclick="toggleSummaryCollapse()" class="text-[11px] font-semibold text-[#9cb8ad] hover:text-emerald-300 transition"></button>
+          </div>
+          <div id="summaryBody" class="mt-3 space-y-3 max-h-64 overflow-y-auto pr-1"></div>
         </div>
       </div>
 
@@ -298,22 +318,61 @@
       <div id="transcriptArea" class="flex-1 lg:overflow-y-auto p-5 space-y-3 select-text"></div>
     </main>
 
-    <!-- Right Column: Terminology & AI Correction Log -->
+    <!-- Right Column: Terminology, AI Correction Log & Contextual AI Q&A -->
     <section class="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-emerald-400/15 bg-[#172e26] flex flex-col lg:overflow-hidden">
-      <div class="border-b border-emerald-400/15 px-5 pt-3 flex gap-6 text-xs font-semibold shrink-0">
-        <button id="rTabTerms" type="button" onclick="switchRightTab('terms')" class="pb-3 border-b-2 border-emerald-400 text-emerald-300 transition">
+      <div class="border-b border-emerald-400/15 px-4 pt-3 flex gap-4 text-xs font-semibold shrink-0 overflow-x-auto">
+        <button id="rTabTerms" type="button" onclick="switchRightTab('terms')" class="pb-3 border-b-2 border-emerald-400 text-emerald-300 whitespace-nowrap transition">
           <span data-i18n="right.terms_tab">Thuật ngữ</span> (<span id="termCount">0</span>)
         </button>
-        <button id="rTabCorr" type="button" onclick="switchRightTab('corr')" class="pb-3 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition">
+        <button id="rTabCorr" type="button" onclick="switchRightTab('corr')" class="pb-3 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 whitespace-nowrap transition">
           <span data-i18n="right.corr_tab">Nhật ký AI sửa</span> (<span id="corrCount">0</span>)
+        </button>
+        <button id="rTabQa" type="button" onclick="switchRightTab('qa')" class="pb-3 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 whitespace-nowrap transition">
+          <span data-i18n="right.qa_tab">Hỏi đáp AI</span>
         </button>
       </div>
 
       <div id="panelTerms" class="flex-1 lg:overflow-y-auto p-4 space-y-3 select-text"></div>
       <div id="panelCorr" class="hidden flex-1 lg:overflow-y-auto p-4 space-y-2.5 select-text"></div>
+
+      <!-- Tab 3: Contextual Lecture Q&A -->
+      <div id="panelQa" class="hidden flex-1 flex flex-col lg:overflow-hidden select-text">
+        <div id="qaMessages" class="flex-1 lg:overflow-y-auto p-4 space-y-3"></div>
+        <div class="p-3 border-t border-emerald-400/15 bg-[#142820] space-y-2 shrink-0">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="prefillAndAsk('qa.sample_q1')" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-400/25 text-emerald-200 transition truncate max-w-full" data-i18n="qa.sample_q1"></button>
+            <button type="button" onclick="prefillAndAsk('qa.sample_q2')" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-400/25 text-emerald-200 transition truncate max-w-full" data-i18n="qa.sample_q2"></button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="qaInput" type="text" onkeydown="if(event.key==='Enter'){askQuestion();}" data-i18n-placeholder="qa.placeholder" placeholder="Nhập câu hỏi về bài giảng..." class="select-text flex-1 text-xs px-3 py-2 rounded-xl bg-[#183128] text-emerald-50 placeholder-[#729386] border border-emerald-400/25 focus:outline-none focus:border-emerald-400/70" />
+            <button id="btnAskSend" type="button" onclick="askQuestion()" class="btn-neon px-3.5 py-2 rounded-xl text-xs font-bold shrink-0" data-i18n="qa.send">Gửi</button>
+          </div>
+        </div>
+      </div>
     </section>
 
   </div>
+
+  <!-- Slide-Over Drawer: Lecture History & Accumulated Glossary -->
+  <div id="drawerBackdrop" onclick="closeDrawer()" class="hidden fixed inset-0 bg-black/60 backdrop-blur-[1px] z-30"></div>
+  <aside id="historyDrawer" class="hidden fixed top-0 right-0 h-full w-full max-w-lg bg-[#152b23] border-l border-emerald-400/25 shadow-2xl z-40 flex flex-col select-text">
+    <div class="px-5 py-3.5 border-b border-emerald-400/15 flex items-center justify-between gap-3 shrink-0">
+      <h2 class="text-sm font-bold text-emerald-200" data-i18n="drawer.title">Lịch sử bài giảng &amp; Sổ tay thuật ngữ</h2>
+      <button type="button" onclick="closeDrawer()" class="btn-forest px-2.5 py-1 rounded-lg text-xs font-semibold" data-i18n="drawer.close">Đóng</button>
+    </div>
+    <div class="px-5 pt-2.5 border-b border-emerald-400/15 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex gap-5 text-xs font-semibold">
+        <button id="dTabLectures" type="button" onclick="switchDrawerTab('lectures')" class="pb-2.5 border-b-2 border-emerald-400 text-emerald-300 transition" data-i18n="drawer.tab_lectures">Lịch sử bài giảng</button>
+        <button id="dTabGlossary" type="button" onclick="switchDrawerTab('glossary')" class="pb-2.5 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition" data-i18n="drawer.tab_glossary">Sổ tay thuật ngữ</button>
+      </div>
+      <a href="/glossary/export.csv" download="studymate_glossary.csv" class="btn-forest px-2.5 py-1 mb-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 no-underline">
+        <span>⬇</span>
+        <span data-i18n="drawer.export_csv">Xuất CSV ôn tập</span>
+      </a>
+    </div>
+    <div id="drawerLecturesBody" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+    <div id="drawerGlossaryBody" class="hidden flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+  </aside>
 
 <script>
 const UI_I18N = {
@@ -364,7 +423,39 @@ const UI_I18N = {
     "status.no_demo": "Chưa có file dữ liệu mẫu.",
     "status.no_data_export": "Chưa có dữ liệu để tải xuống.",
     "status.no_srt_export": "Chưa có dữ liệu phụ đề SRT.",
-    "status.error_prefix": "Lỗi: "
+    "status.error_prefix": "Lỗi: ",
+    "drawer.open_btn": "Lịch sử & Sổ tay",
+    "drawer.title": "Lịch sử bài giảng & Sổ tay thuật ngữ",
+    "drawer.tab_lectures": "Lịch sử bài giảng",
+    "drawer.tab_glossary": "Sổ tay thuật ngữ",
+    "drawer.export_csv": "Xuất CSV ôn tập",
+    "drawer.close": "Đóng",
+    "drawer.load_lecture": "Mở lại",
+    "drawer.empty_lectures": "Chưa có bài giảng nào được lưu trong SQLite.",
+    "drawer.empty_glossary": "Chưa có thuật ngữ tích lũy nào.",
+    "drawer.badge_ai_ready": "Đã chuẩn hóa AI",
+    "drawer.badge_raw_only": "Chỉ ASR gốc",
+    "drawer.example_prefix": "Ví dụ",
+    "drawer.occurrences": "Xuất hiện {n} lần",
+    "right.qa_tab": "Hỏi đáp AI",
+    "qa.empty_hint": "Đặt câu hỏi về bài giảng đang mở. AI sẽ trả lời bám sát nội dung và đính kèm mốc [MM:SS] để bạn bấm nghe lại.",
+    "qa.placeholder": "Nhập câu hỏi về bài giảng...",
+    "qa.send": "Gửi",
+    "qa.sample_q1": "Trước khi đưa Excel vào Power BI cần kiểm tra gì?",
+    "qa.sample_q2": "Power BI mặc định xử lý các trang tính Excel thế nào?",
+    "qa.thinking": "Gemini đang đối chiếu bài giảng...",
+    "qa.need_lecture": "Hãy nạp một bài giảng (hoặc bài mẫu) trước khi đặt câu hỏi.",
+    "summary.btn_generate": "Tóm tắt & Thẻ ôn tập",
+    "summary.panel_title": "Tóm tắt cấu trúc & Thẻ ôn tập nhanh",
+    "summary.toggle_hide": "Thu gọn",
+    "summary.toggle_show": "Mở rộng",
+    "summary.outline_heading": "Ý chính theo mốc thời gian",
+    "summary.flashcards_heading": "Câu hỏi tự kiểm tra (Flashcards)",
+    "summary.show_answer": "Hiện đáp án",
+    "summary.hide_answer": "Ẩn đáp án",
+    "status.summary_running": "Gemini đang tổng hợp tóm tắt cấu trúc và thẻ ôn tập...",
+    "status.summary_done": "Đã tạo {sections} mục tóm tắt và {cards} thẻ ôn tập!",
+    "status.history_loaded": "Đã nạp lại bài giảng \"{title}\" từ lịch sử SQLite."
   },
   "en": {
     "app.page_title": "StudyMate — Chinese EMI/专业 Course Learning Assistant",
@@ -413,7 +504,39 @@ const UI_I18N = {
     "status.no_demo": "Demo sample data was not found.",
     "status.no_data_export": "No transcript data available to export yet.",
     "status.no_srt_export": "No SRT subtitle data available yet.",
-    "status.error_prefix": "Error: "
+    "status.error_prefix": "Error: ",
+    "drawer.open_btn": "History & Glossary",
+    "drawer.title": "Lecture History & Domain Glossary",
+    "drawer.tab_lectures": "Saved Lectures",
+    "drawer.tab_glossary": "Accumulated Glossary",
+    "drawer.export_csv": "Export CSV",
+    "drawer.close": "Close",
+    "drawer.load_lecture": "Load",
+    "drawer.empty_lectures": "No saved lectures in SQLite yet.",
+    "drawer.empty_glossary": "No accumulated glossary terms yet.",
+    "drawer.badge_ai_ready": "AI Normalized",
+    "drawer.badge_raw_only": "Raw ASR Only",
+    "drawer.example_prefix": "Example",
+    "drawer.occurrences": "Seen {n}×",
+    "right.qa_tab": "AI Q&A",
+    "qa.empty_hint": "Ask any question about the current lecture. AI answers strictly from the transcript with clickable [MM:SS] audio citations.",
+    "qa.placeholder": "Ask a question about this lecture...",
+    "qa.send": "Send",
+    "qa.sample_q1": "What should we check in Excel before importing to Power BI?",
+    "qa.sample_q2": "How does Power BI handle Excel worksheets by default?",
+    "qa.thinking": "Gemini is checking the lecture transcript...",
+    "qa.need_lecture": "Please load a lecture (or the demo sample) before asking.",
+    "summary.btn_generate": "Summary & Flashcards",
+    "summary.panel_title": "Structured Summary & Review Flashcards",
+    "summary.toggle_hide": "Collapse",
+    "summary.toggle_show": "Expand",
+    "summary.outline_heading": "Key Points by Timestamp",
+    "summary.flashcards_heading": "Self-Test Flashcards",
+    "summary.show_answer": "Show Answer",
+    "summary.hide_answer": "Hide Answer",
+    "status.summary_running": "Gemini is generating structured summary and flashcards...",
+    "status.summary_done": "Generated {sections} summary sections and {cards} flashcards!",
+    "status.history_loaded": "Loaded saved lecture \"{title}\" from SQLite history."
   },
   "zh-TW": {
     "app.page_title": "StudyMate — 中文專業課程學習輔助系統",
@@ -462,7 +585,39 @@ const UI_I18N = {
     "status.no_demo": "找不到示範課程資料檔。",
     "status.no_data_export": "目前尚無可匯出的逐字稿內容。",
     "status.no_srt_export": "目前尚無可匯出的 SRT 字幕。",
-    "status.error_prefix": "錯誤："
+    "status.error_prefix": "錯誤：",
+    "drawer.open_btn": "課程紀錄與詞彙本",
+    "drawer.title": "課程歷史紀錄與專業詞彙本",
+    "drawer.tab_lectures": "已儲存課程",
+    "drawer.tab_glossary": "累積詞彙本",
+    "drawer.export_csv": "匯出複習 CSV",
+    "drawer.close": "關閉",
+    "drawer.load_lecture": "載入",
+    "drawer.empty_lectures": "目前尚無已儲存的課程紀錄。",
+    "drawer.empty_glossary": "目前尚無累積的專業術語。",
+    "drawer.badge_ai_ready": "已完成 AI 校對",
+    "drawer.badge_raw_only": "僅原始 ASR",
+    "drawer.example_prefix": "例句",
+    "drawer.occurrences": "出現 {n} 次",
+    "right.qa_tab": "AI 問答",
+    "qa.empty_hint": "針對目前課程提問，AI 將嚴格依據逐字稿回答並附上可點擊跳轉的 [MM:SS] 時間戳記。",
+    "qa.placeholder": "輸入關於本課的問題...",
+    "qa.send": "發送",
+    "qa.sample_q1": "將 Excel 匯入 Power BI 前需檢查什麼？",
+    "qa.sample_q2": "Power BI 預設如何處理 Excel 的工作表？",
+    "qa.thinking": "Gemini 正在檢索課程逐字稿...",
+    "qa.need_lecture": "請先載入課程或示範課程後再提問。",
+    "summary.btn_generate": "重點摘要與複習閃卡",
+    "summary.panel_title": "重點結構摘要與課後複習閃卡",
+    "summary.toggle_hide": "收合",
+    "summary.toggle_show": "展開",
+    "summary.outline_heading": "依時間軸整理之課程重點",
+    "summary.flashcards_heading": "專業術語自我檢測閃卡",
+    "summary.show_answer": "顯示解答",
+    "summary.hide_answer": "隱藏解答",
+    "status.summary_running": "Gemini 正在產生重點摘要與複習閃卡...",
+    "status.summary_done": "已產生 {sections} 段重點摘要與 {cards} 張複習閃卡！",
+    "status.history_loaded": "已從歷史紀錄載入課程「{title}」。"
   }
 };
 
@@ -476,6 +631,14 @@ const SPEED_STEPS = [1.0, 1.25, 1.5, 2.0, 0.75];
 let currentLang = "vi";
 let asrData = null;
 let aiData = null;
+let currentLectureId = null;
+let summaryData = null;
+let summaryCollapsed = false;
+let revealedCards = {};
+let qaHistory = [];
+let drawerTab = "lectures";
+let cachedLectures = [];
+let cachedGlossary = [];
 let currentLayer = 2;
 let currentRightTab = "terms";
 let selectedFileName = "";
@@ -689,15 +852,18 @@ function switchLayer(layer) {
 
 function switchRightTab(tab) {
   currentRightTab = tab;
-  const isTerms = tab === 'terms';
-  document.getElementById('panelTerms').classList.toggle('hidden', !isTerms);
-  document.getElementById('panelCorr').classList.toggle('hidden', isTerms);
-  document.getElementById('rTabTerms').className = isTerms
-    ? 'pb-3 border-b-2 border-emerald-400 text-emerald-300 transition'
-    : 'pb-3 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition';
-  document.getElementById('rTabCorr').className = !isTerms
-    ? 'pb-3 border-b-2 border-emerald-400 text-emerald-300 transition'
-    : 'pb-3 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition';
+  const tabs = [
+    ['terms', 'panelTerms', 'rTabTerms'],
+    ['corr', 'panelCorr', 'rTabCorr'],
+    ['qa', 'panelQa', 'rTabQa']
+  ];
+  tabs.forEach(([key, panelId, btnId]) => {
+    const active = tab === key;
+    document.getElementById(panelId).classList.toggle('hidden', !active);
+    document.getElementById(btnId).className = active
+      ? 'pb-3 border-b-2 border-emerald-400 text-emerald-300 whitespace-nowrap transition'
+      : 'pb-3 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 whitespace-nowrap transition';
+  });
 }
 
 function highlightTerms(text) {
@@ -870,8 +1036,11 @@ function setLanguage(lang) {
   document.getElementById('selectedFileLabel').textContent = selectedFileName || t('upload.no_file');
   renderStatusBox();
   renderMetaBox();
+  renderSummaryPanel();
   renderTranscript();
   renderRightPanels();
+  renderQaMessages();
+  renderDrawerContents();
 }
 
 function handleSelectedFile(file) {
@@ -910,7 +1079,12 @@ async function startASR() {
     if (!res.ok) throw new Error(data.detail || 'ASR failed');
     asrData = data;
     aiData = null;
+    currentLectureId = data.lecture_id || null;
+    summaryData = null;
+    qaHistory = [];
     metaMode = 'live';
+    renderSummaryPanel();
+    renderQaMessages();
     switchLayer(1);
     renderRightPanels();
     renderMetaBox();
@@ -936,11 +1110,17 @@ async function runAI() {
     const res = await fetch('/enhance', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ segments: asrData.segments, extra_keywords: kw })
+      body: JSON.stringify({
+        segments: asrData.segments,
+        extra_keywords: kw,
+        lecture_id: currentLectureId,
+        file_name: asrData.file_name || null
+      })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'AI post-process failed');
     aiData = data;
+    if (data.lecture_id) currentLectureId = data.lecture_id;
     switchLayer(2);
     renderRightPanels();
     setStatusI18n('status.ai_done', {
@@ -965,7 +1145,12 @@ async function loadDemo() {
     const data = await res.json();
     asrData = data;
     aiData = data.enhanced_demo;
+    currentLectureId = null;
+    summaryData = null;
+    qaHistory = [];
     metaMode = 'demo';
+    renderSummaryPanel();
+    renderQaMessages();
     switchLayer(2);
     renderRightPanels();
     renderMetaBox();
@@ -1012,7 +1197,293 @@ function downloadSRT() {
 
 function downloadJSON() {
   if (!asrData) return setStatusI18n('status.no_data_export');
-  saveBlob(JSON.stringify({ asr: asrData, enhanced: aiData }, null, 2), 'StudyMate_full.json', 'application/json;charset=utf-8');
+  saveBlob(JSON.stringify({ asr: asrData, enhanced: aiData, summary: summaryData }, null, 2), 'StudyMate_full.json', 'application/json;charset=utf-8');
+}
+
+function mmssToSec(tag) {
+  const parts = String(tag || '').split(':').map(Number);
+  if (parts.length === 2 && parts.every(Number.isFinite)) return parts[0] * 60 + parts[1];
+  if (parts.length === 3 && parts.every(Number.isFinite)) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  return 0;
+}
+
+function formatAnswerWithCitations(text) {
+  const safe = esc(text);
+  return safe.replace(/\[(\d{1,2}:\d{2}(?::\d{2})?)\]/g, (_, ts) => {
+    const sec = mmssToSec(ts);
+    return `<button type="button" onclick="seekTo(${sec})" class="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 mx-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/35 transition">▶ ${ts}</button>`;
+  });
+}
+
+function renderQaMessages() {
+  const box = document.getElementById('qaMessages');
+  if (!box) return;
+  if (!qaHistory.length) {
+    box.innerHTML = `<div class="min-h-[220px] flex items-center justify-center text-center px-4">
+      <p class="text-xs text-[#9cb8ad] leading-relaxed">${esc(t('qa.empty_hint'))}</p>
+    </div>`;
+    return;
+  }
+  box.innerHTML = qaHistory.map(msg => {
+    if (msg.role === 'user') {
+      return `<div class="ml-6 p-2.5 rounded-xl bg-emerald-600/25 border border-emerald-400/30 text-xs text-emerald-50">${esc(msg.text)}</div>`;
+    }
+    if (msg.loading) {
+      return `<div class="mr-4 p-2.5 rounded-xl forest-card text-xs text-emerald-300 animate-pulse">${esc(t('qa.thinking'))}</div>`;
+    }
+    return `<div class="mr-2 p-3 rounded-xl forest-card text-xs text-emerald-50 leading-relaxed space-y-1.5">
+      <div>${formatAnswerWithCitations(msg.text)}</div>
+    </div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function prefillAndAsk(i18nKey) {
+  const input = document.getElementById('qaInput');
+  input.value = t(i18nKey);
+  askQuestion();
+}
+
+async function askQuestion() {
+  const input = document.getElementById('qaInput');
+  const q = (input.value || '').trim();
+  if (!q) return;
+  const activeSegs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : null);
+  if (!currentLectureId && (!activeSegs || !activeSegs.length)) {
+    setStatusI18n('qa.need_lecture');
+    return;
+  }
+
+  input.value = '';
+  qaHistory.push({ role: 'user', text: q });
+  qaHistory.push({ role: 'assistant', text: '', loading: true });
+  renderQaMessages();
+
+  const btn = document.getElementById('btnAskSend');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question: q,
+        lecture_id: currentLectureId,
+        segments: activeSegs,
+        ui_lang: currentLang
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Q&A error');
+    qaHistory[qaHistory.length - 1] = { role: 'assistant', text: data.answer || '' };
+  } catch (e) {
+    qaHistory[qaHistory.length - 1] = { role: 'assistant', text: t('status.error_prefix') + e.message };
+  } finally {
+    btn.disabled = false;
+    renderQaMessages();
+  }
+}
+
+function toggleSummaryCollapse() {
+  summaryCollapsed = !summaryCollapsed;
+  renderSummaryPanel();
+}
+
+function toggleFlashcard(idx) {
+  revealedCards[idx] = !revealedCards[idx];
+  renderSummaryPanel();
+}
+
+function renderSummaryPanel() {
+  const card = document.getElementById('summaryCard');
+  const body = document.getElementById('summaryBody');
+  const toggleBtn = document.getElementById('btnToggleSummaryBody');
+  if (!card || !body || !toggleBtn) return;
+
+  if (!summaryData) {
+    card.classList.add('hidden');
+    body.innerHTML = '';
+    return;
+  }
+  card.classList.remove('hidden');
+  toggleBtn.textContent = summaryCollapsed ? t('summary.toggle_show') : t('summary.toggle_hide');
+  body.classList.toggle('hidden', summaryCollapsed);
+
+  const outline = summaryData.outline || [];
+  const cards = summaryData.flashcards || [];
+
+  const outlineHtml = outline.length ? `
+    <div>
+      <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-300/90 mb-1.5">${esc(t('summary.outline_heading'))}</h4>
+      <div class="space-y-2">
+        ${outline.map(sec => `
+          <div class="p-2.5 rounded-xl bg-[#142922]/85 border border-emerald-400/15 text-xs">
+            <div class="flex items-center gap-2 font-semibold text-emerald-200">
+              <button type="button" onclick="seekTo(${Number(sec.seconds || 0)})" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/35">▶ ${esc(sec.timestamp)}</button>
+              <span>${esc(sec.title)}</span>
+            </div>
+            ${(sec.points && sec.points.length) ? `<ul class="list-disc list-inside text-[#c5ded3] mt-1 space-y-0.5">${sec.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>` : '';
+
+  const cardsHtml = cards.length ? `
+    <div>
+      <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-300/90 mb-1.5">${esc(t('summary.flashcards_heading'))}</h4>
+      <div class="space-y-2">
+        ${cards.map((fc, idx) => {
+          const shown = !!revealedCards[idx];
+          return `
+          <div class="p-2.5 rounded-xl bg-[#142922]/85 border border-emerald-400/20 text-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-emerald-300">${esc(fc.term_zh)} ${fc.term_en ? `<span class="text-[#9cb8ad] font-normal">(${esc(fc.term_en)})</span>` : ''}</span>
+              <button type="button" onclick="seekTo(${Number(fc.seconds || 0)})" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">▶ ${esc(fc.timestamp)}</button>
+            </div>
+            <div class="text-emerald-50 font-medium">${esc(fc.question)}</div>
+            <div>
+              <button type="button" onclick="toggleFlashcard(${idx})" class="text-[11px] font-semibold text-emerald-300 underline hover:text-emerald-200">${esc(shown ? t('summary.hide_answer') : t('summary.show_answer'))}</button>
+              ${shown ? `<div class="mt-1.5 p-2 rounded-lg bg-emerald-950/80 border border-emerald-400/25 text-[#d1fae5]">${esc(fc.answer)}</div>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>` : '';
+
+  body.innerHTML = outlineHtml + cardsHtml;
+}
+
+async function runSummary() {
+  const activeSegs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : null);
+  if (!currentLectureId && (!activeSegs || !activeSegs.length)) {
+    setStatusI18n('qa.need_lecture');
+    return;
+  }
+  const btn = document.getElementById('btnSummarize');
+  btn.disabled = true;
+  setStatusI18n('status.summary_running');
+  try {
+    const res = await fetch('/summarize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lecture_id: currentLectureId,
+        segments: activeSegs,
+        terms: (aiData && aiData.terms) || [],
+        ui_lang: currentLang
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Summary failed');
+    summaryData = data;
+    summaryCollapsed = false;
+    revealedCards = {};
+    renderSummaryPanel();
+    setStatusI18n('status.summary_done', {
+      sections: (data.outline || []).length,
+      cards: (data.flashcards || []).length
+    });
+  } catch (e) {
+    setStatusI18n('status.error_prefix', null, e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function openDrawer(tab) {
+  document.getElementById('drawerBackdrop').classList.remove('hidden');
+  document.getElementById('historyDrawer').classList.remove('hidden');
+  await switchDrawerTab(tab || drawerTab);
+}
+
+function closeDrawer() {
+  document.getElementById('drawerBackdrop').classList.add('hidden');
+  document.getElementById('historyDrawer').classList.add('hidden');
+}
+
+async function switchDrawerTab(tab) {
+  drawerTab = tab;
+  const isLec = tab === 'lectures';
+  document.getElementById('drawerLecturesBody').classList.toggle('hidden', !isLec);
+  document.getElementById('drawerGlossaryBody').classList.toggle('hidden', isLec);
+  document.getElementById('dTabLectures').className = isLec
+    ? 'pb-2.5 border-b-2 border-emerald-400 text-emerald-300 transition'
+    : 'pb-2.5 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition';
+  document.getElementById('dTabGlossary').className = !isLec
+    ? 'pb-2.5 border-b-2 border-emerald-400 text-emerald-300 transition'
+    : 'pb-2.5 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition';
+
+  try {
+    if (isLec) {
+      const res = await fetch('/lectures');
+      if (res.ok) cachedLectures = (await res.json()).lectures || [];
+    } else {
+      const res = await fetch('/glossary');
+      if (res.ok) cachedGlossary = (await res.json()).terms || [];
+    }
+  } catch (_) {}
+  renderDrawerContents();
+}
+
+function renderDrawerContents() {
+  const lecBox = document.getElementById('drawerLecturesBody');
+  const gloBox = document.getElementById('drawerGlossaryBody');
+  if (!lecBox || !gloBox) return;
+
+  if (!cachedLectures.length) {
+    lecBox.innerHTML = `<p class="text-xs text-[#9cb8ad] text-center py-10">${esc(t('drawer.empty_lectures'))}</p>`;
+  } else {
+    lecBox.innerHTML = cachedLectures.map(item => `
+      <div class="forest-card p-3 rounded-xl flex items-center justify-between gap-3 text-xs">
+        <div class="min-w-0">
+          <div class="font-bold text-emerald-200 truncate">${esc(item.title)}</div>
+          <div class="text-[11px] text-[#9cb8ad] truncate">${esc(item.file_name)} • ${fmtPad(item.duration_seconds)} • ${esc((item.created_at || '').replace('T', ' '))}</div>
+          <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold ${item.has_enhanced ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-slate-700/40 text-[#9cb8ad]'}">
+            ${esc(t(item.has_enhanced ? 'drawer.badge_ai_ready' : 'drawer.badge_raw_only'))}
+          </span>
+        </div>
+        <button type="button" onclick="loadSavedLecture(${Number(item.id)})" class="btn-neon px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">${esc(t('drawer.load_lecture'))}</button>
+      </div>
+    `).join('');
+  }
+
+  if (!cachedGlossary.length) {
+    gloBox.innerHTML = `<p class="text-xs text-[#9cb8ad] text-center py-10">${esc(t('drawer.empty_glossary'))}</p>`;
+  } else {
+    gloBox.innerHTML = cachedGlossary.map(g => `
+      <div class="forest-card p-3 rounded-xl text-xs space-y-1">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="font-bold text-sm text-emerald-300">${esc(g.term_zh)} <span class="text-[11px] font-normal text-[#9cb8ad]">${esc(g.pinyin || '')}</span></span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">${esc(t('drawer.occurrences', { n: g.occurrence_count }))}</span>
+        </div>
+        ${g.term_en ? `<div class="text-[11px] text-emerald-200/80">${esc(g.term_en)}</div>` : ''}
+        <div class="font-semibold text-emerald-50">${esc(g.meaning_vi || g.explanation || '')}</div>
+        ${g.example_sentence ? `<div class="text-[11px] text-[#b8d1c6] italic">${esc(t('drawer.example_prefix'))}: “${esc(g.example_sentence)}”</div>` : ''}
+      </div>
+    `).join('');
+  }
+}
+
+async function loadSavedLecture(id) {
+  try {
+    const res = await fetch(`/lectures/${id}`);
+    if (!res.ok) return;
+    const rec = await res.json();
+    currentLectureId = rec.id;
+    asrData = rec.asr || {};
+    aiData = rec.enhanced || null;
+    summaryData = null;
+    qaHistory = [];
+    metaMode = 'live';
+    closeDrawer();
+    renderSummaryPanel();
+    renderQaMessages();
+    switchLayer(aiData ? 2 : 1);
+    renderRightPanels();
+    renderMetaBox();
+    setStatusI18n('status.history_loaded', { title: rec.title || rec.file_name });
+  } catch (e) {
+    setStatusI18n('status.error_prefix', null, e.message);
+  }
 }
 
 // Wire file input, drag-and-drop & audio player events

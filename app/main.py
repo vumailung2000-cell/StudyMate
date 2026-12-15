@@ -10,7 +10,7 @@ import shutil
 import time
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 # ==================================================
@@ -55,6 +55,16 @@ from app.config import (
     ASR_CONDITION_ON_PREVIOUS_TEXT,
     OPENCC_CONFIG,
 )
+from app.database import (
+    export_glossary_csv,
+    get_lecture,
+    init_db,
+    list_glossary,
+    list_lectures,
+    save_lecture,
+    update_lecture_enhanced,
+    upsert_glossary_terms,
+)
 
 # Import GPU-dependent libraries only after the Windows DLL path is configured.
 from faster_whisper import WhisperModel
@@ -74,6 +84,7 @@ converter = OpenCC(OPENCC_CONFIG)
 async def lifespan(app: FastAPI):
     global asr_model
 
+    init_db()
     print(
         f"\nLoading Breeze ASR 25 "
         f"(device={ASR_DEVICE}, compute_type={ASR_COMPUTE_TYPE})..."
@@ -388,10 +399,10 @@ def transcribe(file: UploadFile = File(...)):
             subtitles_srt = "\n".join(srt_lines)
 
             # --------------------------------------
-            # Return results to Web App
+            # Return results to Web App & persist Layer 1
             # --------------------------------------
 
-            return {
+            response_payload = {
                 "status": "success",
                 "file_name": original_name,
                 "model": "Breeze ASR 25",
@@ -423,25 +434,190 @@ def transcribe(file: UploadFile = File(...)):
                 "subtitles_srt": subtitles_srt,
             }
 
+            try:
+                response_payload["lecture_id"] = save_lecture(response_payload)
+            except Exception as db_exc:
+                print("SQLite save warning:", db_exc)
+
+            return response_payload
+
     finally:
         file.file.close()
 
-# --- StudyMate LLM Post-Processing Endpoint ---
+
+# ==================================================
+# 8. StudyMate Phase 2: LLM Post-Processing, History, Glossary, Q&A & Summary
+# ==================================================
+from typing import Any, Optional
 from pydantic import BaseModel
-from app.llm_postprocess import enhance_transcript
+from app.llm_postprocess import (
+    answer_lecture_question,
+    enhance_transcript,
+    generate_study_summary,
+)
+
 
 class EnhanceRequest(BaseModel):
     segments: list
     course_name: str = "商業智慧與 Power BI（資料視覺化）"
     extra_keywords: list[str] = []
+    lecture_id: Optional[int] = None
+    file_name: Optional[str] = None
+    title: Optional[str] = None
+
+
+class AskRequest(BaseModel):
+    question: str
+    lecture_id: Optional[int] = None
+    segments: Optional[list[dict[str, Any]]] = None
+    course_name: str = "商業智慧與 Power BI（資料視覺化）"
+    ui_lang: str = "vi"
+
+
+class SummarizeRequest(BaseModel):
+    lecture_id: Optional[int] = None
+    segments: Optional[list[dict[str, Any]]] = None
+    terms: Optional[list[dict[str, Any]]] = None
+    course_name: str = "商業智慧與 Power BI（資料視覺化）"
+    ui_lang: str = "vi"
+
+
+def _resolve_lecture_context(
+    lecture_id: Optional[int],
+    segments: Optional[list[dict[str, Any]]],
+    terms: Optional[list[dict[str, Any]]] = None,
+    default_course: str = "商業智慧與 Power BI（資料視覺化）",
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
+    resolved_terms = list(terms or [])
+    course_name = default_course
+
+    if segments:
+        return segments, resolved_terms, course_name
+
+    if lecture_id is not None:
+        record = get_lecture(lecture_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail=f"Lecture #{lecture_id} not found.")
+        enh = record.get("enhanced") or {}
+        asr = record.get("asr") or {}
+        segs = enh.get("segments") or asr.get("segments") or []
+        if not resolved_terms and isinstance(enh.get("terms"), list):
+            resolved_terms = enh["terms"]
+        if enh.get("course_name"):
+            course_name = str(enh["course_name"])
+        if not segs:
+            raise HTTPException(status_code=400, detail="Selected lecture has no transcript segments.")
+        return segs, resolved_terms, course_name
+
+    raise HTTPException(
+        status_code=400,
+        detail="Provide either lecture_id or transcript segments.",
+    )
+
 
 @app.post("/enhance")
 def enhance_lecture(req: EnhanceRequest):
     try:
-        return enhance_transcript(
+        enhanced = enhance_transcript(
             segments=req.segments,
             course_name=req.course_name,
             extra_keywords=req.extra_keywords,
         )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    try:
+        upsert_glossary_terms(
+            enhanced.get("terms") or [],
+            enhanced.get("segments") or req.segments,
+        )
+        saved_id = None
+        if req.lecture_id is not None and update_lecture_enhanced(req.lecture_id, enhanced, title=req.title):
+            saved_id = req.lecture_id
+        else:
+            stub_asr = {
+                "file_name": req.file_name or "lecture.wav",
+                "segments": req.segments,
+                "timing": {
+                    "audio_duration_seconds": round(float(req.segments[-1].get("end", 0.0)), 2)
+                    if req.segments
+                    else 0.0
+                },
+            }
+            saved_id = save_lecture(stub_asr, title=req.title, enhanced_payload=enhanced)
+        enhanced["lecture_id"] = saved_id
+    except Exception as db_exc:
+        print("SQLite enhance persist warning:", db_exc)
+
+    return enhanced
+
+
+@app.get("/lectures")
+def get_lectures_list():
+    return {"lectures": list_lectures()}
+
+
+@app.get("/lectures/{lecture_id}")
+def get_lecture_detail(lecture_id: int):
+    record = get_lecture(lecture_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"Lecture #{lecture_id} not found.")
+    return record
+
+
+@app.get("/glossary")
+def get_accumulated_glossary():
+    return {"terms": list_glossary()}
+
+
+@app.get("/glossary/export.csv")
+def download_glossary_csv():
+    csv_text = export_glossary_csv()
+    return Response(
+        content=csv_text.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="studymate_glossary.csv"'},
+    )
+
+
+@app.post("/ask")
+def ask_lecture(req: AskRequest):
+    if not (req.question or "").strip():
+        raise HTTPException(status_code=400, detail="Question must not be empty.")
+    segs, _, course = _resolve_lecture_context(
+        req.lecture_id,
+        req.segments,
+        default_course=req.course_name,
+    )
+    try:
+        return answer_lecture_question(
+            segments=segs,
+            question=req.question,
+            course_name=course,
+            ui_lang=req.ui_lang,
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/summarize")
+def summarize_lecture(req: SummarizeRequest):
+    segs, terms, course = _resolve_lecture_context(
+        req.lecture_id,
+        req.segments,
+        terms=req.terms,
+        default_course=req.course_name,
+    )
+    try:
+        return generate_study_summary(
+            segments=segs,
+            terms=terms,
+            course_name=course,
+            ui_lang=req.ui_lang,
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

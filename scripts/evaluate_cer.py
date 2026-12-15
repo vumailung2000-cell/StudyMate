@@ -1,0 +1,380 @@
+"""Quantitative thesis evaluation comparing Layer 1 (Raw ASR) vs Layer 2 (Gemini + Glossary) against Ground Truth.
+
+Metrics computed:
+1. CER (Character Error Rate) & S/D/I breakdown + relative CER reduction.
+2. Punctuation Recovery Rate (Boundary-aligned Precision, Recall, F1, and total clause punctuation count).
+3. Domain Term Accuracy (Canonical concept accuracy & occurrence accuracy against course glossary).
+
+Outputs both Markdown (.md) and CSV (.csv) tables ready for Master's thesis chapters.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+import sys
+import unicodedata
+from typing import Any
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from opencc import OpenCC
+from rapidfuzz.distance import Levenshtein
+
+CLAUSE_PUNCT = frozenset("，。、？！；：,.?!;:")
+
+
+def _is_cjk(ch: str) -> bool:
+    return "\u4e00" <= ch <= "\u9fff"
+
+
+def extract_chars_and_punct_boundaries(
+    text: str,
+    converter: OpenCC,
+    cjk_space_as_clause_break: bool = False,
+) -> tuple[str, list[bool], int]:
+    """Normalize characters while tracking clause-break boundaries after each character.
+
+    When cjk_space_as_clause_break=True (useful for subtitle-style Chinese references that
+    separate spoken clauses with spaces between CJK characters instead of commas/periods),
+    whitespace directly between two CJK characters is also counted as a reference clause break.
+    """
+    converted = converter.convert(text or "")
+    nfkc = unicodedata.normalize("NFKC", converted)
+
+    chars: list[str] = []
+    punct_after: list[bool] = []
+    total_clause_breaks = 0
+    pending_space = False
+
+    for ch in nfkc:
+        if ch.isspace():
+            pending_space = True
+            continue
+        if ch in CLAUSE_PUNCT:
+            total_clause_breaks += 1
+            pending_space = False
+            if punct_after:
+                punct_after[-1] = True
+            continue
+        if unicodedata.category(ch).startswith("P"):
+            continue
+
+        if pending_space and cjk_space_as_clause_break and chars and _is_cjk(chars[-1]) and _is_cjk(ch):
+            if not punct_after[-1]:
+                punct_after[-1] = True
+                total_clause_breaks += 1
+        pending_space = False
+
+        chars.append(ch.lower() if "A" <= ch <= "Z" else ch)
+        punct_after.append(False)
+
+    return "".join(chars), punct_after, total_clause_breaks
+
+
+def compute_punctuation_metrics(
+    ref_chars: str,
+    ref_punct: list[bool],
+    hyp_chars: str,
+    hyp_punct: list[bool],
+) -> dict[str, Any]:
+    """Compute boundary-aligned punctuation Precision, Recall, and F1."""
+    ref_boundaries = sum(ref_punct)
+    hyp_boundaries = sum(hyp_punct)
+
+    if ref_boundaries == 0:
+        return {
+            "ref_punct_boundaries": 0,
+            "hyp_punct_boundaries": hyp_boundaries,
+            "matched_punct_boundaries": 0,
+            "punct_recall_percent": 100.0 if hyp_boundaries == 0 else 0.0,
+            "punct_precision_percent": 100.0 if hyp_boundaries == 0 else 0.0,
+            "punct_f1_percent": 100.0 if hyp_boundaries == 0 else 0.0,
+        }
+
+    # Map each ref character index to aligned hyp character index via Levenshtein opcodes
+    ref_to_hyp: dict[int, int] = {}
+    for op in Levenshtein.opcodes(ref_chars, hyp_chars):
+        if op.tag == "equal":
+            for offset in range(op.src_end - op.src_start):
+                ref_to_hyp[op.src_start + offset] = op.dest_start + offset
+        elif op.tag == "replace":
+            span = min(op.src_end - op.src_start, op.dest_end - op.dest_start)
+            for offset in range(span):
+                ref_to_hyp[op.src_start + offset] = op.dest_start + offset
+
+    matched = 0
+    for r_idx, has_p in enumerate(ref_punct):
+        if not has_p:
+            continue
+        h_idx = ref_to_hyp.get(r_idx)
+        if h_idx is not None and 0 <= h_idx < len(hyp_punct) and hyp_punct[h_idx]:
+            matched += 1
+
+    recall = (matched / ref_boundaries) * 100.0
+    precision = (matched / hyp_boundaries * 100.0) if hyp_boundaries > 0 else 0.0
+    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
+
+    return {
+        "ref_punct_boundaries": ref_boundaries,
+        "hyp_punct_boundaries": hyp_boundaries,
+        "matched_punct_boundaries": matched,
+        "punct_recall_percent": round(recall, 2),
+        "punct_precision_percent": round(precision, 2),
+        "punct_f1_percent": round(f1, 2),
+    }
+
+
+def compute_domain_term_accuracy(
+    ref_chars: str,
+    hyp_chars: str,
+    glossary_terms: list[dict[str, Any]],
+    converter: OpenCC,
+) -> dict[str, Any]:
+    """Compute canonical domain term concept accuracy and occurrence recall."""
+    ref_concepts = 0
+    hyp_concepts = 0
+    ref_occurrences = 0
+    hyp_matched_occurrences = 0
+
+    for entry in glossary_terms:
+        zh = str(entry.get("zh") or "").strip()
+        if not zh:
+            continue
+        norm_term, _, _ = extract_chars_and_punct_boundaries(zh, converter)
+        if not norm_term:
+            continue
+
+        # Also check aliases in reference so terms spoken via alias in ground truth are tracked
+        aliases = [str(a).strip() for a in (entry.get("aliases") or []) if str(a).strip()]
+        alias_norms = [extract_chars_and_punct_boundaries(a, converter)[0] for a in aliases]
+        alias_norms = [a for a in alias_norms if a]
+
+        ref_count = ref_chars.count(norm_term) + sum(ref_chars.count(a) for a in alias_norms)
+        if ref_count > 0:
+            ref_concepts += 1
+            ref_occurrences += ref_count
+            # Canonical accuracy requires the standardized canonical term in hypothesis
+            hyp_count = hyp_chars.count(norm_term)
+            if hyp_count > 0:
+                hyp_concepts += 1
+            hyp_matched_occurrences += min(ref_count, hyp_count)
+
+    concept_acc = (hyp_concepts / ref_concepts * 100.0) if ref_concepts > 0 else 0.0
+    occ_acc = (hyp_matched_occurrences / ref_occurrences * 100.0) if ref_occurrences > 0 else 0.0
+    return {
+        "ref_term_concepts": ref_concepts,
+        "matched_term_concepts": hyp_concepts,
+        "term_concept_accuracy_percent": round(concept_acc, 2),
+        "ref_term_occurrences": ref_occurrences,
+        "matched_term_occurrences": hyp_matched_occurrences,
+        "term_occurrence_accuracy_percent": round(occ_acc, 2),
+    }
+
+
+def evaluate_single_layer(
+    label: str,
+    ref_text: str,
+    hyp_text: str,
+    glossary_terms: list[dict[str, Any]],
+    opencc_config: str = "s2twp",
+    ref_cjk_space_breaks: bool = True,
+) -> dict[str, Any]:
+    """Compute CER, Punctuation Recovery, and Domain Term Accuracy for one transcript layer."""
+    converter = OpenCC(opencc_config)
+    ref_chars, ref_punct, ref_raw_punct_total = extract_chars_and_punct_boundaries(
+        ref_text, converter, cjk_space_as_clause_break=ref_cjk_space_breaks
+    )
+    hyp_chars, hyp_punct, hyp_raw_punct_total = extract_chars_and_punct_boundaries(
+        hyp_text, converter, cjk_space_as_clause_break=False
+    )
+
+    if not ref_chars:
+        raise ValueError("Ground truth text is empty after normalization.")
+
+    edit_dist = Levenshtein.distance(ref_chars, hyp_chars)
+    ops = Levenshtein.editops(ref_chars, hyp_chars)
+    subs = sum(op.tag == "replace" for op in ops)
+    dels = sum(op.tag == "delete" for op in ops)
+    ins = sum(op.tag == "insert" for op in ops)
+    cer_pct = round((edit_dist / len(ref_chars)) * 100.0, 2)
+
+    punct = compute_punctuation_metrics(ref_chars, ref_punct, hyp_chars, hyp_punct)
+    terms = compute_domain_term_accuracy(ref_chars, hyp_chars, glossary_terms, converter)
+
+    return {
+        "Layer": label,
+        "ReferenceChars": len(ref_chars),
+        "HypothesisChars": len(hyp_chars),
+        "Substitutions": subs,
+        "Deletions": dels,
+        "Insertions": ins,
+        "EditDistance": edit_dist,
+        "CER_Percent": cer_pct,
+        "RefClausePunct": ref_raw_punct_total,
+        "HypClausePunct": hyp_raw_punct_total,
+        "PunctRecall_Percent": punct["punct_recall_percent"],
+        "PunctPrecision_Percent": punct["punct_precision_percent"],
+        "PunctF1_Percent": punct["punct_f1_percent"],
+        "MatchedTermConcepts": terms["matched_term_concepts"],
+        "RefTermConcepts": terms["ref_term_concepts"],
+        "DomainTermAccuracy_Percent": terms["term_concept_accuracy_percent"],
+        "MatchedTermOccurrences": terms["matched_term_occurrences"],
+        "RefTermOccurrences": terms["ref_term_occurrences"],
+        "TermOccurrenceAccuracy_Percent": terms["term_occurrence_accuracy_percent"],
+    }
+
+
+def evaluate_layer1_vs_layer2(
+    ref_text: str,
+    layer1_text: str,
+    layer2_text: str,
+    glossary_terms: list[dict[str, Any]],
+    opencc_config: str = "s2twp",
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Evaluate Layer 1 (Raw ASR) and Layer 2 (Gemini + Glossary) and summarize deltas."""
+    r1 = evaluate_single_layer("Layer 1: Raw ASR (Breeze INT8)", ref_text, layer1_text, glossary_terms, opencc_config)
+    r2 = evaluate_single_layer(
+        "Layer 2: Gemini + Glossary Normalized", ref_text, layer2_text, glossary_terms, opencc_config
+    )
+
+    rel_cer_reduction = (
+        round(((r1["CER_Percent"] - r2["CER_Percent"]) / r1["CER_Percent"]) * 100.0, 2)
+        if r1["CER_Percent"] > 0
+        else 0.0
+    )
+    summary = {
+        "opencc_config": opencc_config,
+        "cer_abs_delta_percent": round(r2["CER_Percent"] - r1["CER_Percent"], 2),
+        "cer_relative_reduction_percent": rel_cer_reduction,
+        "punct_recall_gain_percent": round(r2["PunctRecall_Percent"] - r1["PunctRecall_Percent"], 2),
+        "punct_f1_gain_percent": round(r2["PunctF1_Percent"] - r1["PunctF1_Percent"], 2),
+        "domain_term_accuracy_gain_percent": round(
+            r2["DomainTermAccuracy_Percent"] - r1["DomainTermAccuracy_Percent"], 2
+        ),
+    }
+    return [r1, r2], summary
+
+
+def format_markdown_report(rows: list[dict[str, Any]], summary: dict[str, Any], ref_name: str) -> str:
+    lines = [
+        "# Báo cáo Đánh giá Định lượng Hậu xử lý 3 Lớp (StudyMate Thesis Evaluation)",
+        "",
+        f"- **Bản chuẩn (Ground Truth):** `{ref_name}` (`{rows[0]['ReferenceChars']}` ký tự chuẩn hóa, `{rows[0]['RefClausePunct']}` dấu câu)",
+        f"- **Chuẩn hóa OpenCC khi đối chiếu:** `{summary['opencc_config']}`",
+        "",
+        "| Phiên bản Transcript | CER (%) | S / D / I | Dấu câu (Hyp/Ref) | Khôi phục dấu câu Recall (%) | Punctuation F1 (%) | Domain Term Accuracy (%) | Term Occurrence (%) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for r in rows:
+        sdi = f"{r['Substitutions']} / {r['Deletions']} / {r['Insertions']}"
+        p_cnt = f"{r['HypClausePunct']} / {r['RefClausePunct']}"
+        t_con = f"{r['DomainTermAccuracy_Percent']:.2f}% ({r['MatchedTermConcepts']}/{r['RefTermConcepts']})"
+        t_occ = f"{r['TermOccurrenceAccuracy_Percent']:.2f}% ({r['MatchedTermOccurrences']}/{r['RefTermOccurrences']})"
+        lines.append(
+            f"| **{r['Layer']}** | **{r['CER_Percent']:.2f}%** | {sdi} | {p_cnt} | "
+            f"{r['PunctRecall_Percent']:.2f}% | {r['PunctF1_Percent']:.2f}% | {t_con} | {t_occ} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## Tổng hợp mức cải thiện từ Lớp 1 → Lớp 2",
+            f"- **Giảm CER tương đối:** `{summary['cer_relative_reduction_percent']:+.2f}%` (thay đổi tuyệt đối `{summary['cer_abs_delta_percent']:+.2f}%`)",
+            f"- **Tăng tỷ lệ khôi phục dấu câu (Recall):** `+{summary['punct_recall_gain_percent']:.2f}%` (`F1 +{summary['punct_f1_gain_percent']:.2f}%`)",
+            f"- **Tăng độ chính xác thuật ngữ chuẩn (Domain Term Accuracy):** `{summary['domain_term_accuracy_gain_percent']:+.2f}%`",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def write_evaluation_reports(
+    rows: list[dict[str, Any]],
+    summary: dict[str, Any],
+    out_md: Path,
+    out_csv: Path,
+    ref_name: str = "reference_powerbi.txt",
+) -> None:
+    out_md.parent.mkdir(parents=True, exist_ok=True)
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+
+    out_md.write_text(format_markdown_report(rows, summary, ref_name), encoding="utf-8")
+
+    with out_csv.open("w", newline="", encoding="utf-8-sig") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _load_text_source(path: Path, field: str | None = None) -> str:
+    raw = path.read_text(encoding="utf-8-sig")
+    if path.suffix.lower() != ".json":
+        return raw.strip()
+    data = json.loads(raw)
+    if field and isinstance(data.get(field), str):
+        return data[field].strip()
+    for key in ("layer2_clean_text", "text_traditional", "traditional_text", "layer1_raw_text", "raw_text"):
+        if isinstance(data.get(key), str) and data[key].strip():
+            return data[key].strip()
+    segs = data.get("segments") or []
+    return "".join(str(s.get("text_clean") or s.get("text") or "") for s in segs if isinstance(s, dict)).strip()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="StudyMate Layer 1 vs Layer 2 Quantitative Evaluator")
+    parser.add_argument("--ref", type=Path, default=PROJECT_ROOT / "results" / "reference_powerbi.txt")
+    parser.add_argument(
+        "--enhanced-json",
+        type=Path,
+        default=PROJECT_ROOT / "benchmark_out" / "breeze_int8_enhanced.json",
+        help="File JSON hậu kỳ 3 lớp chứa cả layer1_raw_text và layer2_clean_text",
+    )
+    parser.add_argument("--layer1", type=Path, default=None, help="File TXT/JSON riêng cho Lớp 1 (tùy chọn)")
+    parser.add_argument("--layer2", type=Path, default=None, help="File TXT/JSON riêng cho Lớp 2 (tùy chọn)")
+    parser.add_argument("--glossary", type=Path, default=PROJECT_ROOT / "data" / "glossary_powerbi.json")
+    parser.add_argument("--opencc", default="s2twp", help="Cấu hình OpenCC khi đối chiếu (mặc định: s2twp)")
+    parser.add_argument(
+        "--out-md",
+        type=Path,
+        default=PROJECT_ROOT / "benchmark_out" / "thesis_layer1_vs_layer2_eval.md",
+    )
+    parser.add_argument(
+        "--out-csv",
+        type=Path,
+        default=PROJECT_ROOT / "benchmark_out" / "thesis_layer1_vs_layer2_eval.csv",
+    )
+    args = parser.parse_args()
+
+    if not args.ref.is_file():
+        raise FileNotFoundError(f"Không tìm thấy bản chuẩn: {args.ref}")
+
+    ref_text = args.ref.read_text(encoding="utf-8-sig")
+
+    if args.layer1 and args.layer2:
+        l1_text = _load_text_source(args.layer1, field="layer1_raw_text")
+        l2_text = _load_text_source(args.layer2, field="layer2_clean_text")
+    else:
+        if not args.enhanced_json.is_file():
+            raise FileNotFoundError(f"Không tìm thấy file hậu kỳ 3 lớp: {args.enhanced_json}")
+        enh_data = json.loads(args.enhanced_json.read_text(encoding="utf-8-sig"))
+        l1_text = str(enh_data.get("layer1_raw_text") or "").strip()
+        l2_text = str(enh_data.get("layer2_clean_text") or "").strip()
+
+    glossary_terms: list[dict[str, Any]] = []
+    if args.glossary and args.glossary.is_file():
+        glossary_terms = json.loads(args.glossary.read_text(encoding="utf-8-sig")).get("terms", [])
+
+    rows, summary = evaluate_layer1_vs_layer2(ref_text, l1_text, l2_text, glossary_terms, args.opencc)
+    write_evaluation_reports(rows, summary, args.out_md, args.out_csv, ref_name=args.ref.name)
+
+    print(format_markdown_report(rows, summary, args.ref.name))
+    print(f"Đã xuất Markdown: {args.out_md}")
+    print(f"Đã xuất CSV     : {args.out_csv}")
+
+
+if __name__ == "__main__":
+    main()

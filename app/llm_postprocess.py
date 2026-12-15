@@ -390,6 +390,235 @@ def enhance_transcript(
     }
 
 
+def _parse_mmss_to_seconds(label: str) -> Optional[float]:
+    """Convert 'MM:SS' or 'HH:MM:SS' into seconds."""
+    cleaned = str(label or "").strip().strip("[]")
+    parts = cleaned.split(":")
+    try:
+        if len(parts) == 2:
+            return float(int(parts[0]) * 60 + float(parts[1]))
+        if len(parts) == 3:
+            return float(int(parts[0]) * 3600 + int(parts[1]) * 60 + float(parts[2]))
+    except ValueError:
+        return None
+    return None
+
+
+def _get_gemini_client() -> tuple[genai.Client, str]:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key or api_key == "DAN_KEY_CUA_BAN_VAO_DAY":
+        raise RuntimeError("Chưa cấu hình GEMINI_API_KEY trong file .env")
+    model_name = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
+    return genai.Client(api_key=api_key), model_name
+
+
+def _lang_instruction(ui_lang: str) -> str:
+    if ui_lang == "en":
+        return "Respond in clear academic English (keep original Traditional Chinese / English technical terms in parentheses)."
+    if ui_lang == "zh-TW":
+        return "請使用台灣繁體中文回答（不可使用簡體字，並保留中英專業術語）。"
+    return "Trả lời bằng tiếng Việt dễ hiểu cho sinh viên quốc tế (giữ nguyên thuật ngữ tiếng Trung Phồn thể / tiếng Anh trong ngoặc)."
+
+
+def answer_lecture_question(
+    segments: List[Dict[str, Any]],
+    question: str,
+    course_name: str = "商業智慧與 Power BI（資料視覺化）",
+    ui_lang: str = "vi",
+) -> Dict[str, Any]:
+    """Contextual Q&A grounded strictly in lecture segments with [MM:SS] audio citations."""
+    import re
+
+    q_clean = (question or "").strip()
+    if not q_clean:
+        raise ValueError("Question must not be empty.")
+    if not segments:
+        raise ValueError("No lecture segments available for Q&A.")
+
+    client, model_name = _get_gemini_client()
+
+    lines = []
+    for seg in segments:
+        start_sec = float(seg.get("start") or 0.0)
+        txt = str(seg.get("text_clean") or seg.get("text_raw") or seg.get("text") or "").strip()
+        if txt:
+            lines.append(f"[{_format_timestamp(start_sec)}] {txt}")
+
+    transcript_context = "\n".join(lines)
+    prompt = f"""你是台灣大學專業課程助教「StudyMate」。
+課程名稱：{course_name}
+語言要求：{_lang_instruction(ui_lang)}
+
+請嚴格根據下方【課程逐字稿】回答學生的問題：
+1. 只能依據逐字稿內容作答；若逐字稿未提及，請誠實說明課堂未提到，絕不憑空捏造。
+2. 回答內文中**必須附上對應的時間戳記引用**，格式嚴格為 `[MM:SS]`（例如 `[00:48]`、`[02:15]`），讓學生點擊即可跳轉收聽。
+3. 請同時在 `citations` 陣列列出引用的時間點與原句摘錄。
+
+請輸出合法 JSON：
+{{
+  "answer": "包含 [MM:SS] 引用的完整回答",
+  "citations": [
+    {{"timestamp": "00:48", "quote": "逐字稿原句摘錄"}}
+  ]
+}}
+
+【學生問題】：{q_clean}
+
+【課程逐字稿】：
+{transcript_context}
+"""
+    data = call_gemini_json(client, model_name, prompt)
+    answer = str(data.get("answer") or "").strip()
+
+    max_sec = max(float(s.get("end") or s.get("start") or 0.0) for s in segments)
+    citations: List[Dict[str, Any]] = []
+    seen_ts: set[str] = set()
+
+    for c in data.get("citations") or []:
+        if not isinstance(c, dict):
+            continue
+        raw_ts = str(c.get("timestamp") or "").strip().strip("[]")
+        sec = _parse_mmss_to_seconds(raw_ts)
+        if sec is None or sec < 0 or (max_sec > 0 and sec > max_sec + 5):
+            continue
+        norm_ts = _format_timestamp(sec)
+        if norm_ts not in seen_ts:
+            seen_ts.add(norm_ts)
+            citations.append(
+                {
+                    "timestamp": norm_ts,
+                    "seconds": round(sec, 2),
+                    "quote": str(c.get("quote") or "").strip(),
+                }
+            )
+
+    # Also extract any inline [MM:SS] from answer text
+    for match in re.findall(r"\[(\d{1,2}:\d{2}(?::\d{2})?)\]", answer):
+        sec = _parse_mmss_to_seconds(match)
+        if sec is not None and 0 <= sec <= max_sec + 5:
+            norm_ts = _format_timestamp(sec)
+            if norm_ts not in seen_ts:
+                seen_ts.add(norm_ts)
+                citations.append({"timestamp": norm_ts, "seconds": round(sec, 2), "quote": ""})
+
+    # Ensure inline [MM:SS] citation appears in answer if citations exist
+    if citations and not re.search(r"\[\d{1,2}:\d{2}(?::\d{2})?\]", answer):
+        tags = " ".join(f"[{c['timestamp']}]" for c in citations[:3])
+        answer = f"{answer} {tags}".strip()
+
+    return {
+        "question": q_clean,
+        "answer": answer,
+        "citations": citations,
+        "llm_model": model_name,
+    }
+
+
+def generate_study_summary(
+    segments: List[Dict[str, Any]],
+    terms: Optional[List[Dict[str, Any]]] = None,
+    course_name: str = "商業智慧與 Power BI（資料視覺化）",
+    ui_lang: str = "vi",
+) -> Dict[str, Any]:
+    """Generate timestamped structured outline and 3-5 terminology flashcards."""
+    if not segments:
+        raise ValueError("No lecture segments available to summarize.")
+
+    client, model_name = _get_gemini_client()
+
+    lines = []
+    for seg in segments:
+        start_sec = float(seg.get("start") or 0.0)
+        txt = str(seg.get("text_clean") or seg.get("text_raw") or seg.get("text") or "").strip()
+        if txt:
+            lines.append(f"[{_format_timestamp(start_sec)}] {txt}")
+
+    term_list = terms or []
+    term_context = "\n".join(
+        f"- {t.get('term_zh')} ({t.get('term_en', '')}): {t.get('meaning_vi', '')}"
+        for t in term_list[:30]
+        if isinstance(t, dict) and t.get("term_zh")
+    ) or "（請直接從逐字稿挑選核心專業術語）"
+
+    prompt = f"""你是台灣大學專業課程助教「StudyMate」。
+課程名稱：{course_name}
+語言要求：{_lang_instruction(ui_lang)}
+
+請根據下方【課程逐字稿】與【重點術語】產生課後複習資料：
+1. `outline`：依時間順序整理 3～6 個課程段落重點，每段包含起始時間 `timestamp`（格式 `MM:SS`）、標題 `title` 與 1～3 條重點 `points`。
+2. `flashcards`：根據本課專業術語設計 **3～5 題自我檢測問答卡**，每題包含 `term_zh`（繁體中文術語）、`term_en`、`timestamp`（`MM:SS`）、`question`（貼合課堂情境的提問）與 `answer`（清晰簡潔的解答）。
+
+請嚴格輸出合法 JSON：
+{{
+  "outline": [
+    {{"timestamp": "00:00", "title": "段落標題", "points": ["重點一", "重點二"]}}
+  ],
+  "flashcards": [
+    {{
+      "term_zh": "合併儲存格",
+      "term_en": "Merged Cells",
+      "timestamp": "00:48",
+      "question": "問題內容",
+      "answer": "標準解答"
+    }}
+  ]
+}}
+
+【重點術語】：
+{term_context}
+
+【課程逐字稿】：
+{chr(10).join(lines)}
+"""
+    data = call_gemini_json(client, model_name, prompt)
+
+    outline_out: List[Dict[str, Any]] = []
+    for item in data.get("outline") or []:
+        if not isinstance(item, dict):
+            continue
+        raw_ts = str(item.get("timestamp") or "00:00").strip().strip("[]")
+        sec = _parse_mmss_to_seconds(raw_ts) or 0.0
+        pts = [str(p).strip() for p in (item.get("points") or []) if str(p).strip()]
+        title = str(item.get("title") or "").strip()
+        if title or pts:
+            outline_out.append(
+                {
+                    "timestamp": _format_timestamp(sec),
+                    "seconds": round(max(0.0, sec), 2),
+                    "title": title,
+                    "points": pts,
+                }
+            )
+
+    cards_out: List[Dict[str, Any]] = []
+    for card in (data.get("flashcards") or [])[:5]:
+        if not isinstance(card, dict):
+            continue
+        q = str(card.get("question") or "").strip()
+        a = str(card.get("answer") or "").strip()
+        if not q or not a:
+            continue
+        raw_ts = str(card.get("timestamp") or "00:00").strip().strip("[]")
+        sec = _parse_mmss_to_seconds(raw_ts) or 0.0
+        cards_out.append(
+            {
+                "term_zh": str(card.get("term_zh") or "").strip(),
+                "term_en": str(card.get("term_en") or "").strip(),
+                "timestamp": _format_timestamp(sec),
+                "seconds": round(max(0.0, sec), 2),
+                "question": q,
+                "answer": a,
+            }
+        )
+
+    return {
+        "course_name": course_name,
+        "outline": outline_out,
+        "flashcards": cards_out,
+        "llm_model": model_name,
+    }
+
+
 if __name__ == "__main__":
     src = ROOT / "benchmark_out" / "breeze_int8.json"
     out_json = ROOT / "benchmark_out" / "breeze_int8_enhanced.json"

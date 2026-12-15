@@ -33,5 +33,12 @@ desktop.ini
 # Graphify generated visualization and cache (local analysis output)
 graphify-out/
 tools/
+screenshots_check/
+*.db
+*.db-journal
+*.db-wal
 
 tools/
+
+*.sqlite
+*.sqlite3
