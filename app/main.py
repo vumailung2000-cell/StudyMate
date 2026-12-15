@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from threading import Lock
 import os
 import sysconfig
+import json
 import tempfile
 import subprocess
 import shutil
@@ -172,6 +173,32 @@ def health():
         "vad_filter": ASR_VAD_FILTER,
         "opencc_config": OPENCC_CONFIG,
     }
+
+
+@app.get("/demo-sample")
+def demo_sample():
+    """Return the prepared Power BI demo data for the StudyMate interface."""
+    demo_file = ROOT / "data" / "demo_sample.json"
+
+    if not demo_file.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Power BI demo sample data was not found.",
+        )
+
+    try:
+        with demo_file.open("r", encoding="utf-8-sig") as input_file:
+            return json.load(input_file)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Power BI demo sample contains invalid JSON: {exc}",
+        )
+    except OSError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not read Power BI demo sample: {exc}",
+        )
 
 
 # ==================================================
