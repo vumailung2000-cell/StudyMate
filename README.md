@@ -14,11 +14,13 @@
    - **Layer 1 (Raw ASR):** Bảo toàn nguyên vẹn văn bản nhận diện gốc và mốc thời gian.
    - **Layer 2 (Controlled Proofreading):** Bổ sung dấu câu Phồn thể Đài Loan, sửa lỗi đồng âm/code-switching có kiểm chứng đối chiếu (`validate_correction`), chuẩn hóa bí danh thuật ngữ mà không viết lại ý giảng viên.
    - **Layer 3 (Contextual Terminology):** Trích xuất thuật ngữ chuyên ngành đã đối chiếu thực tế trên câu (`add_extracted_term`), kèm Pinyin, tiếng Anh, nghĩa tiếng Việt và giải thích theo ngữ cảnh bài giảng.
-3. **Web App (`/ui` – `app/static/index.html`):**
-   - Giao diện 3 cột: tải bài giảng & nhập từ khóa slide / trình phát audio đồng bộ mốc thời gian & chuyển đổi Layer 1–2 / thẻ thuật ngữ & nhật ký AI sửa lỗi.
-   - Xuất kết quả học tập: `TXT`, `SRT` (hỗ trợ cả phụ đề gốc và phụ đề Layer 2 đã chuẩn hóa), `JSON` đầy đủ 3 lớp.
-4. **Công cụ đối chiếu & xác minh độc lập (`StudyMate Transcript Verification`):**
-   - Đối chiếu 3 nguồn (`NotebookLM`, `Breeze ASR`, `Paraformer`), phân loại 5 mức đồng thuận, gắn cờ thuật ngữ/bí danh/code-switching và xuất báo cáo HTML cục bộ hỗ trợ **3 ngôn ngữ giao diện (`vi` / `en` / `zh-TW`)** kèm trình phát audio kiểm chứng (`scripts/verify_transcripts.py`, hướng dẫn chi tiết tại `docs/transcript_verification_guide.md`).
+3. **Web App (`/ui` – `app/static/index.html`) & Lưu trữ học tập (`app/database.py`):**
+   - Giao diện 3 cột hỗ trợ **3 ngôn ngữ (`vi` / `en` / `zh-TW`)**: tải bài giảng & nhập từ khóa slide / trình phát audio dạng sóng đồng bộ mốc thời gian, chuyển đổi Layer 1–2 & khung thu gọn **Tóm tắt cấu trúc + Thẻ ôn tập (Flashcards)** (`POST /summarize`) / thẻ thuật ngữ, nhật ký AI sửa lỗi & **Hỏi đáp AI theo ngữ cảnh kèm trích dẫn `[MM:SS]`** (`POST /ask`).
+   - Lưu trữ cục bộ bằng **SQLite (`data/studymate.db`)**: tự động lưu lịch sử bài giảng (`GET /lectures`, `GET /lectures/{id}`) và tích lũy sổ tay thuật ngữ qua các buổi học kèm xuất CSV ôn tập (`GET /glossary`, `GET /glossary/export.csv`).
+   - Xuất kết quả học tập: `TXT`, `SRT` (hỗ trợ cả phụ đề gốc và phụ đề Layer 2 đã chuẩn hóa), `JSON` đầy đủ.
+4. **Đánh giá định lượng & Đối chiếu xác minh Luận văn:**
+   - `scripts/evaluate_cer.py`: Đánh giá định lượng Lớp 1 (ASR gốc) vs Lớp 2 (Gemini + Glossary) về **CER**, **Tỷ lệ khôi phục dấu câu (Recall / F1)** và **Domain Term Accuracy**, xuất trực tiếp ra bảng Markdown (`benchmark_out/thesis_layer1_vs_layer2_eval.md`) và CSV.
+   - `StudyMate Transcript Verification` (`scripts/verify_transcripts.py`): Đối chiếu 3 nguồn (`NotebookLM`, `Breeze ASR`, `Paraformer`), xuất báo cáo HTML cục bộ 3 ngôn ngữ (`vi` / `en` / `zh-TW`).
 
 ---
 

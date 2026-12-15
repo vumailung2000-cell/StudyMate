@@ -1,12 +1,13 @@
 """End-to-end integration tests for StudyMate FastAPI backend (/, /ui, /static, /health, /demo-sample, /transcribe, /enhance)."""
 from __future__ import annotations
 
-import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -19,15 +20,27 @@ if str(PROJECT_ROOT) not in sys.path:
 import app.main as main_module
 
 
+def _mock_getenv(k: str, d: str = "") -> str:
+    return "fake_key_for_test" if k == "GEMINI_API_KEY" else os.environ.get(k, d)
+
+
 class FastAPIIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        cls._tmp_dir = tempfile.mkdtemp(prefix="studymate_api_db_")
+        cls._prev_db_env = os.environ.get("STUDYMATE_DB_PATH")
+        os.environ["STUDYMATE_DB_PATH"] = str(Path(cls._tmp_dir) / "api_test.db")
         cls._client_cm = TestClient(main_module.app)
         cls.client = cls._client_cm.__enter__()
 
     @classmethod
     def tearDownClass(cls) -> None:
         cls._client_cm.__exit__(None, None, None)
+        if cls._prev_db_env is None:
+            os.environ.pop("STUDYMATE_DB_PATH", None)
+        else:
+            os.environ["STUDYMATE_DB_PATH"] = cls._prev_db_env
+        shutil.rmtree(cls._tmp_dir, ignore_errors=True)
 
     def test_01_root_serves_ui_and_health_returns_json(self) -> None:
         r_home = self.client.get("/")
@@ -146,7 +159,7 @@ console.log('UI_JS_AND_I18N_OK');
                 }
             ],
         }
-        with patch("app.llm_postprocess.os.getenv", side_effect=lambda k, d="": "fake_key_for_test" if k == "GEMINI_API_KEY" else d), \
+        with patch("app.llm_postprocess.os.getenv", side_effect=_mock_getenv), \
              patch("app.llm_postprocess.genai.Client"), \
              patch("app.llm_postprocess.call_gemini_json", return_value=mock_llm_output):
             r_enh = self.client.post(
@@ -163,6 +176,100 @@ console.log('UI_JS_AND_I18N_OK');
         self.assertEqual(len(enh_json["corrections"]), 1)
         self.assertEqual(enh_json["terms"][0]["term_zh"], "合併儲存格")
         self.assertIn("合併欄位", enh_json["terms"][0]["term_originals"])
+        self.assertIsInstance(enh_json.get("lecture_id"), int)
+
+    def test_05_phase2_lectures_glossary_ask_and_summarize_endpoints(self) -> None:
+        # 1. Seed a saved lecture + glossary via /enhance
+        mock_enhance_output = {
+            "segments": [{"id": 0, "text_clean": "匯入 Excel 前請檢查不要有合併儲存格。"}],
+            "corrections": [],
+            "terms": [
+                {
+                    "term_original": "合併儲存格",
+                    "term_zh": "合併儲存格",
+                    "explanation_vi": "Không để ô gộp ở viền bảng Excel.",
+                    "segment_ids": [0],
+                }
+            ],
+        }
+        with patch("app.llm_postprocess.os.getenv", side_effect=_mock_getenv), \
+             patch("app.llm_postprocess.genai.Client"), \
+             patch("app.llm_postprocess.call_gemini_json", return_value=mock_enhance_output):
+            r_enh = self.client.post(
+                "/enhance",
+                json={
+                    "segments": [{"start": 48.0, "end": 52.0, "text": "匯入 Excel 前請檢查不要有合併儲存格"}],
+                    "file_name": "powerbi_demo.wav",
+                    "title": "Power BI Tuần 1",
+                },
+            )
+        self.assertEqual(r_enh.status_code, 200)
+        lec_id = r_enh.json()["lecture_id"]
+
+        # 2. Verify GET /lectures and GET /lectures/{id}
+        r_list = self.client.get("/lectures")
+        self.assertEqual(r_list.status_code, 200)
+        self.assertTrue(any(item["id"] == lec_id for item in r_list.json()["lectures"]))
+
+        r_detail = self.client.get(f"/lectures/{lec_id}")
+        self.assertEqual(r_detail.status_code, 200)
+        self.assertEqual(r_detail.json()["title"], "Power BI Tuần 1")
+        self.assertIsNotNone(r_detail.json()["enhanced"])
+
+        self.assertEqual(self.client.get("/lectures/999999").status_code, 404)
+
+        # 3. Verify GET /glossary and GET /glossary/export.csv
+        r_glo = self.client.get("/glossary")
+        self.assertEqual(r_glo.status_code, 200)
+        self.assertTrue(any(t["term_zh"] == "合併儲存格" for t in r_glo.json()["terms"]))
+
+        r_csv = self.client.get("/glossary/export.csv")
+        self.assertEqual(r_csv.status_code, 200)
+        self.assertIn("text/csv", r_csv.headers.get("content-type", ""))
+        self.assertIn("合併儲存格", r_csv.content.decode("utf-8-sig"))
+
+        # 4. Verify POST /ask with [MM:SS] citation
+        mock_ask_output = {
+            "answer": "Trước khi nạp Excel vào Power BI, cần kiểm tra không có ô gộp (合併儲存格) [00:48].",
+            "citations": [{"timestamp": "00:48", "quote": "匯入 Excel 前請檢查不要有合併儲存格。"}],
+        }
+        with patch("app.llm_postprocess.os.getenv", side_effect=_mock_getenv), \
+             patch("app.llm_postprocess.genai.Client"), \
+             patch("app.llm_postprocess.call_gemini_json", return_value=mock_ask_output):
+            r_ask = self.client.post(
+                "/ask",
+                json={"lecture_id": lec_id, "question": "Cần kiểm tra gì trước khi nạp Excel?", "ui_lang": "vi"},
+            )
+        self.assertEqual(r_ask.status_code, 200)
+        ask_data = r_ask.json()
+        self.assertIn("[00:48]", ask_data["answer"])
+        self.assertEqual(ask_data["citations"][0]["seconds"], 48.0)
+
+        self.assertEqual(self.client.post("/ask", json={"lecture_id": lec_id, "question": "   "}).status_code, 400)
+
+        # 5. Verify POST /summarize (outline + flashcards)
+        mock_sum_output = {
+            "outline": [
+                {"timestamp": "00:48", "title": "Kiểm tra định dạng bảng Excel", "points": ["Loại bỏ ô gộp (合併儲存格)"]}
+            ],
+            "flashcards": [
+                {
+                    "term_zh": "合併儲存格",
+                    "term_en": "Merged Cells",
+                    "timestamp": "00:48",
+                    "question": "Vì sao cần bỏ 合併儲存格 trước khi đưa vào Power BI?",
+                    "answer": "Để bảng dữ liệu giữ cấu trúc bản ghi chuẩn khi nạp vào Power BI.",
+                }
+            ],
+        }
+        with patch("app.llm_postprocess.os.getenv", side_effect=_mock_getenv), \
+             patch("app.llm_postprocess.genai.Client"), \
+             patch("app.llm_postprocess.call_gemini_json", return_value=mock_sum_output):
+            r_sum = self.client.post("/summarize", json={"lecture_id": lec_id, "ui_lang": "vi"})
+        self.assertEqual(r_sum.status_code, 200)
+        sum_data = r_sum.json()
+        self.assertEqual(sum_data["outline"][0]["seconds"], 48.0)
+        self.assertEqual(sum_data["flashcards"][0]["term_zh"], "合併儲存格")
 
 
 if __name__ == "__main__":
