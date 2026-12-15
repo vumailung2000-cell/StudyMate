@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import sysconfig
 import tempfile
 import time
@@ -33,27 +34,30 @@ except Exception as exc:
 
 
 # ==================================================
-# 2. Import libraries
-# ==================================================
-
-from faster_whisper import WhisperModel
-from opencc import OpenCC
-
-
-# ==================================================
-# 3. Project configuration
+# 2. Import shared project configuration
 # ==================================================
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-MODEL_DIR = (
-    ROOT
-    / "models"
-    / "breeze-asr-25-ct2"
-    / "int8_float16"
+from app.config import (
+    MODEL_DIR,
+    DEFAULT_OUTPUT_DIR,
+    ASR_DEVICE,
+    ASR_COMPUTE_TYPE,
+    ASR_LANGUAGE,
+    ASR_TASK,
+    ASR_BEAM_SIZE,
+    ASR_VAD_FILTER,
+    ASR_CONDITION_ON_PREVIOUS_TEXT,
+    DEFAULT_HOTWORDS,
+    OPENCC_CONFIG,
 )
 
-DEFAULT_OUTPUT_DIR = ROOT / "results"
+# Import GPU-dependent libraries only after the Windows DLL path is configured.
+from faster_whisper import WhisperModel
+from opencc import OpenCC
 
 
 # ==================================================
@@ -170,7 +174,7 @@ def main():
     parser.add_argument(
         "--device",
         choices=["cuda", "cpu"],
-        default="cuda",
+        default=ASR_DEVICE,
         help="Processing device",
     )
 
@@ -210,11 +214,12 @@ def main():
         print(f"Conversion completed: {conversion_time:.2f} seconds")
 
         # Load model
-        compute_type = (
-            "int8_float16" if args.device == "cuda" else "int8"
-        )
+        compute_type = ASR_COMPUTE_TYPE
 
-        print("\nLoading Breeze ASR 25...")
+        print(
+            "\nLoading Breeze ASR 25 "
+            f"(device={args.device}, compute_type={compute_type})..."
+        )
 
         load_start = time.perf_counter()
 
@@ -235,11 +240,12 @@ def main():
 
         segments_generator, info = model.transcribe(
             str(wav_path),
-            language="zh",
-            task="transcribe",
-            beam_size=5,
-            vad_filter=True,
-            condition_on_previous_text=False,
+            language=ASR_LANGUAGE,
+            task=ASR_TASK,
+            beam_size=ASR_BEAM_SIZE,
+            vad_filter=ASR_VAD_FILTER,
+            hotwords=DEFAULT_HOTWORDS or None,
+            condition_on_previous_text=ASR_CONDITION_ON_PREVIOUS_TEXT,
         )
 
         segments = list(segments_generator)
@@ -251,7 +257,7 @@ def main():
         segment.text for segment in segments
     ).strip()
 
-    converter = OpenCC("s2twp")
+    converter = OpenCC(OPENCC_CONFIG)
     traditional_text = converter.convert(raw_text)
 
     # Output file names
