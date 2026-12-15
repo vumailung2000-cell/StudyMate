@@ -74,8 +74,10 @@ pydantic==2.14.4
 pydantic_core==2.50.5
 Pygments==2.21.0
 pynndescent==0.8.0
+pypdf==7.4.0
 python-dotenv==1.2.4
 python-multipart==0.0.34
+python-pptx==1.0.2
 PyYAML==6.0.4
 RapidFuzz==3.14.7
 regex==2026.12.2

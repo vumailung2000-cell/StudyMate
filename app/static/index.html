@@ -234,6 +234,20 @@
         <textarea id="extraKw" rows="3" data-i18n-placeholder="keywords.placeholder" placeholder="VD: DAX, Power Query, 樞紐分析" class="select-text w-full text-xs p-2.5 rounded-xl bg-[#152a22] text-emerald-50 placeholder-[#729386] border border-emerald-400/20 focus:outline-none focus:border-emerald-400/70 resize-none"></textarea>
       </div>
 
+      <!-- Lecture Slide Upload Card (.pdf / .pptx) -->
+      <div class="forest-card rounded-2xl p-3.5">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-semibold text-emerald-50" data-i18n="slides.card_title">Slide bài giảng (.pdf / .pptx)</span>
+          <button id="btnClearSlide" type="button" onclick="clearSlides()" class="hidden text-[11px] font-semibold text-rose-300 hover:text-rose-200 px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-400/30 transition" data-i18n="slides.clear_btn">Xóa</button>
+        </div>
+        <input type="file" id="slideFile" accept=".pdf,.pptx" class="hidden" />
+        <button id="btnChooseSlide" type="button" onclick="document.getElementById('slideFile').click()" class="btn-forest w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+          <span aria-hidden="true">📑</span>
+          <span data-i18n="slides.choose_btn">Chọn tệp Slide</span>
+        </button>
+        <div id="slideStatusBox" class="mt-2 text-[11px] text-[#8aa89c] leading-snug select-text"></div>
+      </div>
+
       <!-- Button 2: Gemini 3-Layer Post-Process -->
       <div class="relative">
         <button id="btnEnhance" type="button" onclick="runAI()" class="btn-neon w-full py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
@@ -338,6 +352,13 @@
       <!-- Tab 3: Contextual Lecture Q&A -->
       <div id="panelQa" class="hidden flex-1 flex flex-col lg:overflow-hidden select-text">
         <div id="qaMessages" class="flex-1 lg:overflow-y-auto p-4 space-y-3"></div>
+        <div id="slidePreviewBox" class="hidden mx-3 mb-2 p-3 rounded-xl bg-[#13261f] border border-amber-400/35 text-xs space-y-1.5 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <span id="slidePreviewTitle" class="font-bold text-amber-200"></span>
+            <button type="button" onclick="closeSlidePreview()" class="text-[#9cb8ad] hover:text-emerald-200 text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-400/20 transition" aria-label="Close">✕</button>
+          </div>
+          <div id="slidePreviewBody" class="text-[11.5px] text-[#d6ebe2] leading-relaxed whitespace-pre-wrap max-h-40 overflow-y-auto pr-1"></div>
+        </div>
         <div class="p-3 border-t border-emerald-400/15 bg-[#142820] space-y-2 shrink-0">
           <div class="flex flex-wrap gap-1.5">
             <button type="button" onclick="prefillAndAsk('qa.sample_q1')" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-400/25 text-emerald-200 transition truncate max-w-full" data-i18n="qa.sample_q1"></button>
@@ -455,7 +476,18 @@ const UI_I18N = {
     "summary.hide_answer": "Ẩn đáp án",
     "status.summary_running": "Gemini đang tổng hợp tóm tắt cấu trúc và thẻ ôn tập...",
     "status.summary_done": "Đã tạo {sections} mục tóm tắt và {cards} thẻ ôn tập!",
-    "status.history_loaded": "Đã nạp lại bài giảng \"{title}\" từ lịch sử SQLite."
+    "status.history_loaded": "Đã nạp lại bài giảng \"{title}\" từ lịch sử SQLite.",
+    "slides.card_title": "Slide bài giảng (.pdf / .pptx)",
+    "slides.choose_btn": "Chọn tệp Slide",
+    "slides.clear_btn": "Xóa",
+    "slides.empty_hint": "Chưa gắn slide bài giảng",
+    "slides.parsing": "Đang trích xuất nội dung & thuật ngữ từ Slide...",
+    "slides.stats": "📑 {pages} slides · {keywords} từ khóa",
+    "slides.restored_name": "Slide đã gắn theo bài giảng",
+    "slides.preview_title": "Nội dung Slide {n}",
+    "slides.preview_not_found": "Không tìm thấy nội dung trang Slide {n}. Hãy nạp tệp slide ở cột trái.",
+    "slides.preview_empty": "(Trang slide này không có văn bản)",
+    "status.slides_loaded": "Đã nạp Slide: {pages} trang, trích xuất {keywords} thuật ngữ chuyên ngành."
   },
   "en": {
     "app.page_title": "StudyMate — Chinese EMI/专业 Course Learning Assistant",
@@ -536,7 +568,18 @@ const UI_I18N = {
     "summary.hide_answer": "Hide Answer",
     "status.summary_running": "Gemini is generating structured summary and flashcards...",
     "status.summary_done": "Generated {sections} summary sections and {cards} flashcards!",
-    "status.history_loaded": "Loaded saved lecture \"{title}\" from SQLite history."
+    "status.history_loaded": "Loaded saved lecture \"{title}\" from SQLite history.",
+    "slides.card_title": "Lecture Slides (.pdf / .pptx)",
+    "slides.choose_btn": "Choose Slide File",
+    "slides.clear_btn": "Clear",
+    "slides.empty_hint": "No lecture slides attached",
+    "slides.parsing": "Extracting slide pages & keywords...",
+    "slides.stats": "📑 {pages} slides · {keywords} keywords",
+    "slides.restored_name": "Attached lecture slides",
+    "slides.preview_title": "Slide {n} Content",
+    "slides.preview_not_found": "Slide {n} content not found. Please upload the slide file on the left.",
+    "slides.preview_empty": "(No text extracted on this slide)",
+    "status.slides_loaded": "Loaded slides: {pages} pages, extracted {keywords} domain keywords."
   },
   "zh-TW": {
     "app.page_title": "StudyMate — 中文專業課程學習輔助系統",
@@ -617,7 +660,18 @@ const UI_I18N = {
     "summary.hide_answer": "隱藏解答",
     "status.summary_running": "Gemini 正在產生重點摘要與複習閃卡...",
     "status.summary_done": "已產生 {sections} 段重點摘要與 {cards} 張複習閃卡！",
-    "status.history_loaded": "已從歷史紀錄載入課程「{title}」。"
+    "status.history_loaded": "已從歷史紀錄載入課程「{title}」。",
+    "slides.card_title": "課程投影片（.pdf / .pptx）",
+    "slides.choose_btn": "選擇投影片檔案",
+    "slides.clear_btn": "清除",
+    "slides.empty_hint": "尚未附加課程投影片",
+    "slides.parsing": "正在擷取投影片內容與專業術語...",
+    "slides.stats": "📑 {pages} 頁投影片 · {keywords} 個術語",
+    "slides.restored_name": "已附加之課程投影片",
+    "slides.preview_title": "第 {n} 頁投影片內容",
+    "slides.preview_not_found": "找不到第 {n} 頁投影片內容，請先於左側上傳投影片檔案。",
+    "slides.preview_empty": "（此頁投影片無擷取文字）",
+    "status.slides_loaded": "已載入投影片：共 {pages} 頁，擷取 {keywords} 個專業術語。"
   }
 };
 
@@ -647,6 +701,11 @@ let wavePeaks = DEFAULT_WAVE_HEIGHTS.slice();
 let speedIdx = 0;
 let lastStatusState = null; // { key, vars, rawError }
 let metaMode = null;        // "live" | "demo" | null
+let slidePages = [];
+let slideKeywords = [];
+let slideFileName = "";
+let slideLoading = false;
+let activeSlidePreviewPage = null;
 
 function safeGetLang() {
   try {
@@ -1034,6 +1093,8 @@ function setLanguage(lang) {
   });
 
   document.getElementById('selectedFileLabel').textContent = selectedFileName || t('upload.no_file');
+  renderSlideStatus();
+  renderSlidePreview();
   renderStatusBox();
   renderMetaBox();
   renderSummaryPanel();
@@ -1041,6 +1102,101 @@ function setLanguage(lang) {
   renderRightPanels();
   renderQaMessages();
   renderDrawerContents();
+}
+
+function renderSlideStatus() {
+  const box = document.getElementById('slideStatusBox');
+  const clearBtn = document.getElementById('btnClearSlide');
+  if (!box || !clearBtn) return;
+
+  if (slideLoading) {
+    clearBtn.classList.add('hidden');
+    box.innerHTML = `<div class="text-emerald-300 animate-pulse">${esc(t('slides.parsing'))}</div>`;
+    return;
+  }
+
+  if (slidePages.length) {
+    clearBtn.classList.remove('hidden');
+    const displayName = slideFileName || t('slides.restored_name');
+    box.innerHTML = `
+      <div class="p-2 rounded-lg bg-emerald-950/60 border border-emerald-400/25 space-y-0.5">
+        <div class="text-emerald-100 font-medium truncate" title="${esc(displayName)}">${esc(displayName)}</div>
+        <div class="text-emerald-300 font-semibold">${esc(t('slides.stats', { pages: slidePages.length, keywords: slideKeywords.length }))}</div>
+      </div>`;
+  } else {
+    clearBtn.classList.add('hidden');
+    box.innerHTML = `<span class="text-[#8aa89c]">${esc(t('slides.empty_hint'))}</span>`;
+  }
+}
+
+async function handleSelectedSlide(file) {
+  if (!file) return;
+  const btn = document.getElementById('btnChooseSlide');
+  if (btn) btn.disabled = true;
+  slideLoading = true;
+  renderSlideStatus();
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/slides/parse', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Slide parse failed');
+    slidePages = Array.isArray(data.pages) ? data.pages : [];
+    slideKeywords = Array.isArray(data.keywords) ? data.keywords : [];
+    slideFileName = data.file_name || file.name;
+    activeSlidePreviewPage = null;
+    renderSlidePreview();
+    setStatusI18n('status.slides_loaded', { pages: slidePages.length, keywords: slideKeywords.length });
+  } catch (e) {
+    setStatusI18n('status.error_prefix', null, e.message);
+  } finally {
+    slideLoading = false;
+    if (btn) btn.disabled = false;
+    renderSlideStatus();
+  }
+}
+
+function clearSlides() {
+  slidePages = [];
+  slideKeywords = [];
+  slideFileName = "";
+  activeSlidePreviewPage = null;
+  const input = document.getElementById('slideFile');
+  if (input) input.value = '';
+  renderSlideStatus();
+  renderSlidePreview();
+}
+
+function openSlidePreview(pageNum) {
+  activeSlidePreviewPage = Number(pageNum);
+  renderSlidePreview();
+}
+
+function closeSlidePreview() {
+  activeSlidePreviewPage = null;
+  renderSlidePreview();
+}
+
+function renderSlidePreview() {
+  const box = document.getElementById('slidePreviewBox');
+  const titleEl = document.getElementById('slidePreviewTitle');
+  const bodyEl = document.getElementById('slidePreviewBody');
+  if (!box || !titleEl || !bodyEl) return;
+
+  if (!activeSlidePreviewPage) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  titleEl.textContent = `📑 ${t('slides.preview_title', { n: activeSlidePreviewPage })}`;
+
+  const found = slidePages.find((p, idx) => Number(p?.page ?? p?.page_number ?? (idx + 1)) === activeSlidePreviewPage);
+  if (!found) {
+    bodyEl.textContent = t('slides.preview_not_found', { n: activeSlidePreviewPage });
+    return;
+  }
+  const content = typeof found === 'string' ? found : String(found.text ?? found.content ?? '').trim();
+  bodyEl.textContent = content || t('slides.preview_empty');
 }
 
 function handleSelectedFile(file) {
@@ -1113,6 +1269,8 @@ async function runAI() {
       body: JSON.stringify({
         segments: asrData.segments,
         extra_keywords: kw,
+        slide_keywords: slideKeywords,
+        slide_pages: slidePages,
         lecture_id: currentLectureId,
         file_name: asrData.file_name || null
       })
@@ -1209,10 +1367,15 @@ function mmssToSec(tag) {
 
 function formatAnswerWithCitations(text) {
   const safe = esc(text);
-  return safe.replace(/\[(\d{1,2}:\d{2}(?::\d{2})?)\]/g, (_, ts) => {
-    const sec = mmssToSec(ts);
-    return `<button type="button" onclick="seekTo(${sec})" class="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 mx-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/35 transition">▶ ${ts}</button>`;
-  });
+  return safe
+    .replace(/\[(\d{1,2}:\d{2}(?::\d{2})?)\]/g, (_, ts) => {
+      const sec = mmssToSec(ts);
+      return `<button type="button" onclick="seekTo(${sec})" class="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 mx-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/35 transition">▶ ${ts}</button>`;
+    })
+    .replace(/\[Slide\s+(\d+)\]/gi, (_, num) => {
+      const pageNum = Number(num);
+      return `<button type="button" onclick="openSlidePreview(${pageNum})" class="inline-flex items-center gap-1 font-mono text-[11px] px-1.5 py-0.5 mx-0.5 rounded bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/35 transition">📑 Slide ${pageNum}</button>`;
+    });
 }
 
 function renderQaMessages() {
@@ -1269,6 +1432,7 @@ async function askQuestion() {
         question: q,
         lecture_id: currentLectureId,
         segments: activeSegs,
+        slide_pages: slidePages,
         ui_lang: currentLang
       })
     });
@@ -1471,10 +1635,18 @@ async function loadSavedLecture(id) {
     currentLectureId = rec.id;
     asrData = rec.asr || {};
     aiData = rec.enhanced || null;
+    slidePages = Array.isArray(rec.slide_pages) ? rec.slide_pages : [];
+    slideKeywords = Array.isArray(rec.slide_keywords) ? rec.slide_keywords : [];
+    slideFileName = slidePages.length ? (rec.slide_file_name || '') : '';
+    activeSlidePreviewPage = null;
+    const slideInput = document.getElementById('slideFile');
+    if (slideInput) slideInput.value = '';
     summaryData = null;
     qaHistory = [];
     metaMode = 'live';
     closeDrawer();
+    renderSlideStatus();
+    renderSlidePreview();
     renderSummaryPanel();
     renderQaMessages();
     switchLayer(aiData ? 2 : 1);
@@ -1495,6 +1667,13 @@ async function loadSavedLecture(id) {
   fileInput.addEventListener('change', () => {
     if (fileInput.files && fileInput.files[0]) handleSelectedFile(fileInput.files[0]);
   });
+
+  const slideInput = document.getElementById('slideFile');
+  if (slideInput) {
+    slideInput.addEventListener('change', () => {
+      if (slideInput.files && slideInput.files[0]) handleSelectedSlide(slideInput.files[0]);
+    });
+  }
 
   ['dragenter', 'dragover'].forEach(evtName => {
     dropZone.addEventListener(evtName, e => {

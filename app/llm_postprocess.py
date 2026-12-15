@@ -25,7 +25,7 @@ def build_prompt(
     glossary_terms: List[Dict[str, str]],
 ) -> str:
     term_lines_list = []
-    for t in glossary_terms[:60]:
+    for t in glossary_terms[:100]:
         zh = str(t.get("zh") or "").strip()
         if not zh:
             continue
@@ -303,6 +303,7 @@ def enhance_transcript(
     segments: List[Dict[str, Any]],
     course_name: Optional[str] = None,
     extra_keywords: Optional[List[str]] = None,
+    slide_keywords: Optional[List[str]] = None,
     batch_size: int = 70,
 ) -> Dict[str, Any]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -316,10 +317,11 @@ def enhance_transcript(
     final_course = course_name or glossary.get("course_name", "商業智慧與 Power BI")
     glossary_terms = list(glossary.get("terms", []))
 
-    if extra_keywords:
+    merged_keywords = list(extra_keywords or []) + list(slide_keywords or [])
+    if merged_keywords:
         existing = {t["zh"].lower() for t in glossary_terms}
-        for kw in extra_keywords:
-            kw_clean = kw.strip()
+        for kw in merged_keywords:
+            kw_clean = str(kw or "").strip()
             if kw_clean and kw_clean.lower() not in existing:
                 glossary_terms.append({"zh": kw_clean, "en": "", "vi": "Thuật ngữ từ slide bài giảng"})
                 existing.add(kw_clean.lower())
@@ -425,9 +427,11 @@ def answer_lecture_question(
     question: str,
     course_name: str = "商業智慧與 Power BI（資料視覺化）",
     ui_lang: str = "vi",
+    slide_pages: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Contextual Q&A grounded strictly in lecture segments with [MM:SS] audio citations."""
+    """Contextual Q&A grounded strictly in lecture segments (and optional slide RAG context)."""
     import re
+    from app.slide_parser import build_slide_rag_context
 
     q_clean = (question or "").strip()
     if not q_clean:
@@ -445,18 +449,32 @@ def answer_lecture_question(
             lines.append(f"[{_format_timestamp(start_sec)}] {txt}")
 
     transcript_context = "\n".join(lines)
+    slide_context = build_slide_rag_context(slide_pages or [], q_clean, top_k=4) if slide_pages else ""
+
+    if slide_context:
+        source_rule = (
+            "1. 只能依據【課程逐字稿】與【相關投影片內容】作答；若兩者皆未提及，請誠實說明課堂未提到，絕不憑空捏造。\n"
+            "2. 引用逐字稿時**必須附上時間戳記** `[MM:SS]`（例如 `[00:48]`）；引用投影片內容時**請附上頁碼標籤** `[Slide N]`（例如 `[Slide 3]`），結合兩者給出精準解答。"
+        )
+        slide_block = f"\n\n【相關投影片內容（Slide RAG）】：\n{slide_context}"
+    else:
+        source_rule = (
+            "1. 只能依據逐字稿內容作答；若逐字稿未提及，請誠實說明課堂未提到，絕不憑空捏造。\n"
+            "2. 回答內文中**必須附上對應的時間戳記引用**，格式嚴格為 `[MM:SS]`（例如 `[00:48]`、`[02:15]`），讓學生點擊即可跳轉收聽。"
+        )
+        slide_block = ""
+
     prompt = f"""你是台灣大學專業課程助教「StudyMate」。
 課程名稱：{course_name}
 語言要求：{_lang_instruction(ui_lang)}
 
-請嚴格根據下方【課程逐字稿】回答學生的問題：
-1. 只能依據逐字稿內容作答；若逐字稿未提及，請誠實說明課堂未提到，絕不憑空捏造。
-2. 回答內文中**必須附上對應的時間戳記引用**，格式嚴格為 `[MM:SS]`（例如 `[00:48]`、`[02:15]`），讓學生點擊即可跳轉收聽。
+請嚴格根據下方課堂資料回答學生的問題：
+{source_rule}
 3. 請同時在 `citations` 陣列列出引用的時間點與原句摘錄。
 
 請輸出合法 JSON：
 {{
-  "answer": "包含 [MM:SS] 引用的完整回答",
+  "answer": "包含 [MM:SS]（及適當時的 [Slide N]）引用的完整回答",
   "citations": [
     {{"timestamp": "00:48", "quote": "逐字稿原句摘錄"}}
   ]
@@ -465,7 +483,7 @@ def answer_lecture_question(
 【學生問題】：{q_clean}
 
 【課程逐字稿】：
-{transcript_context}
+{transcript_context}{slide_block}
 """
     data = call_gemini_json(client, model_name, prompt)
     answer = str(data.get("answer") or "").strip()
@@ -510,6 +528,7 @@ def answer_lecture_question(
         "question": q_clean,
         "answer": answer,
         "citations": citations,
+        "slide_context_used": bool(slide_context),
         "llm_model": model_name,
     }
 
