@@ -26,3 +26,6 @@ audio/
 # File he thong Windows
 Thumbs.db
 desktop.ini
+
+# Graphify generated visualization and cache (local analysis output)
+graphify-out/
