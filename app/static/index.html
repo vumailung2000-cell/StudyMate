@@ -3,112 +3,519 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StudyMate — Trợ lý học tập chuyên ngành tiếng Trung</title>
+  <title>StudyMate — 中文專業課程學習輔助系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
-    .zh-text { font-family: 'Noto Sans TC', 'Inter', sans-serif; line-height: 1.95; font-size: 17px; }
-    .term-badge { background: #dbeafe; color: #1e40af; padding: 1px 6px; border-radius: 5px; cursor: pointer; font-weight: 500; border-bottom: 2px solid #93c5fd; }
-    .term-badge:hover { background: #bfdbfe; }
+    :root {
+      --bg-deep: #162c25;
+      --bg-panel: #1a332b;
+      --bg-card: #1f3c32;
+      --bg-input: #173028;
+      --border-subtle: rgba(110, 231, 183, 0.18);
+      --border-strong: rgba(74, 222, 128, 0.42);
+      --emerald-bright: #4ade80;
+      --emerald-mid: #22c55e;
+      --emerald-dark: #15803d;
+      --text-main: #ecfdf5;
+      --text-muted: #9cb8ad;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 18% 22%, rgba(52, 211, 153, 0.08), transparent 42%),
+        radial-gradient(circle at 82% 78%, rgba(34, 197, 94, 0.07), transparent 45%);
+      color: var(--text-main);
+    }
+    .zh-text {
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'Inter', sans-serif;
+      line-height: 1.95;
+      font-size: 16.5px;
+    }
+    .forest-card {
+      background: linear-gradient(180deg, rgba(31, 60, 50, 0.92) 0%, rgba(25, 50, 41, 0.95) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 8px 24px rgba(6, 18, 14, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .btn-neon {
+      position: relative;
+      background: linear-gradient(180deg, #57e88d 0%, #27c468 55%, #199a4e 100%);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(8, 38, 22, 0.5);
+      border: 1px solid rgba(167, 243, 208, 0.55);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: all 0.18s ease;
+    }
+    .btn-neon:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow: 0 0 24px rgba(74, 222, 128, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      transform: translateY(-1px);
+    }
+    .btn-neon:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-forest {
+      background: rgba(31, 61, 50, 0.88);
+      border: 1px solid rgba(110, 231, 183, 0.25);
+      color: #d1fae5;
+      transition: all 0.15s ease;
+    }
+    .btn-forest:hover {
+      background: rgba(41, 79, 65, 0.95);
+      border-color: rgba(110, 231, 183, 0.48);
+    }
+    .pill-active {
+      background: linear-gradient(180deg, #4ade80 0%, #1ea956 100%);
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(6, 36, 20, 0.45);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
+    }
+    .term-badge {
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      padding: 1px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      border-bottom: 2px solid rgba(74, 222, 128, 0.65);
+      transition: background 0.15s ease;
+    }
+    .term-badge:hover {
+      background: rgba(52, 211, 153, 0.32);
+      color: #ecfdf5;
+    }
+    .speech-bubble {
+      background: radial-gradient(circle at 30% 25%, #6ee7a8 0%, #34b377 65%, #238c5b 100%);
+      border: 2px solid rgba(209, 250, 229, 0.72);
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      color: #f0fdf4;
+      text-shadow: 0 1px 2px rgba(9, 44, 28, 0.55);
+    }
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -10px;
+      left: 22px;
+      border-width: 11px 10px 0 3px;
+      border-style: solid;
+      border-color: #2c9e68 transparent transparent transparent;
+    }
+    .wave-bar {
+      width: 3px;
+      border-radius: 99px;
+      background: rgba(156, 184, 173, 0.38);
+      transition: height 0.15s ease, background-color 0.12s ease;
+    }
+    .wave-bar.played {
+      background: #4ade80;
+      box-shadow: 0 0 6px rgba(74, 222, 128, 0.55);
+    }
+    input[type="range"].emerald-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(110, 231, 183, 0.25);
+      outline: none;
+    }
+    input[type="range"].emerald-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.8);
+      cursor: pointer;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(18, 37, 30, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(74, 222, 128, 0.25); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(74, 222, 128, 0.45); }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden">
+<body class="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden select-none">
 
   <!-- Header -->
-  <header class="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between shrink-0">
+  <header class="bg-[#142922]/95 border-b border-emerald-400/15 px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
     <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center text-lg">S</div>
+      <div class="w-12 h-12 rounded-xl bg-[#1a352c] border border-emerald-400/30 flex items-center justify-center overflow-hidden shadow-md shrink-0">
+        <img src="/static/mascot_avatar.png" alt="StudyMate Mascot" class="w-11 h-11 object-contain" />
+      </div>
       <div>
-        <h1 class="font-bold text-slate-900 text-base leading-tight">StudyMate <span class="text-xs font-normal text-slate-500 ml-1">中文專業課程學習輔助系統</span></h1>
-        <p class="text-xs text-slate-500">Breeze ASR 25 (INT8) + Gemini 3-Layer Post-Processing</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="font-extrabold text-white text-xl tracking-tight leading-none">StudyMate</h1>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 shadow-[0_0_12px_rgba(52,211,153,0.18)]">
+            <span data-i18n="header.mascot_badge">Thằn Lằn Học Thuật AI</span>
+            <span aria-hidden="true">🎓</span>
+          </span>
+        </div>
+        <p class="text-[11.5px] text-[#9cb8ad] mt-1 leading-snug" data-i18n="header.subtitle">
+          中文專業課程學習輔助系統 • Breeze ASR 25 (INT8) + Gemini 3-Layer Post-Processing
+        </p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
-      <button onclick="downloadTXT()" class="px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg">Tải TXT</button>
-      <button onclick="downloadSRT()" class="px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg">Tải SRT</button>
-      <button onclick="downloadJSON()" class="px-3 py-1.5 text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg">Tải JSON</button>
+
+    <!-- Right Toolbar: 3-Language Switcher + Export Buttons -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <div class="inline-flex items-center rounded-lg bg-[#12241e] border border-emerald-400/25 p-0.5 text-xs" role="group" aria-label="Language Switcher">
+        <button type="button" data-lang-btn="vi" onclick="setLanguage('vi')" class="lang-btn px-2.5 py-1 rounded-md font-semibold transition">Tiếng Việt</button>
+        <button type="button" data-lang-btn="en" onclick="setLanguage('en')" class="lang-btn px-2.5 py-1 rounded-md font-semibold transition">English</button>
+        <button type="button" data-lang-btn="zh-TW" onclick="setLanguage('zh-TW')" class="lang-btn px-2.5 py-1 rounded-md font-semibold transition">繁體中文</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="downloadTXT()" class="btn-forest px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span data-i18n="export.txt">Tải TXT</span>
+        </button>
+        <button type="button" onclick="downloadSRT()" class="btn-forest px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span data-i18n="export.srt">Tải SRT</span>
+        </button>
+        <button type="button" onclick="downloadJSON()" class="btn-forest px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span data-i18n="export.json">Tải JSON</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <!-- Main 3-Column Workspace -->
-  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:overflow-hidden">
 
-    <!-- Cột trái: Tải file & Điều khiển -->
-    <aside class="lg:col-span-3 bg-white border-r border-slate-200 p-4 flex flex-col gap-4 overflow-y-auto">
-      <div class="p-3.5 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 text-center">
-        <p class="text-xs font-medium text-slate-700 mb-2">Tải lên Audio / Video bài giảng</p>
-        <input type="file" id="audioFile" accept=".mp3,.wav,.m4a,.mp4,.webm" class="text-xs w-full mb-3 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:cursor-pointer" />
-        <button id="btnStart" onclick="startASR()" class="w-full py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition">
-          1. Nhận diện giọng nói
-        </button>
+    <!-- Left Column: Upload & AI Controls -->
+    <aside class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-emerald-400/15 p-4 flex flex-col gap-3.5 lg:overflow-y-auto bg-[#152b23]/70">
+
+      <!-- Upload Card -->
+      <div class="forest-card rounded-2xl p-3.5">
+        <p class="text-xs font-semibold text-emerald-50 text-center mb-2.5" data-i18n="upload.card_title">Tải lên Audio / Video bài giảng</p>
+
+        <div id="dropZone" class="rounded-xl border border-dashed border-emerald-400/35 bg-[#162d25]/90 px-3 py-4 text-center transition hover:border-emerald-400/65">
+          <input type="file" id="audioFile" accept=".mp3,.wav,.m4a,.mp4,.webm,.flac,.ogg,.aac" class="hidden" />
+
+          <!-- Cloud Upload + Gecko Footprint Icon -->
+          <div class="relative w-14 h-11 mx-auto mb-2 flex items-center justify-center">
+            <svg class="w-12 h-12 text-emerald-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.45)]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <svg class="w-4 h-4 text-emerald-300/80 absolute -top-0.5 -right-1 rotate-12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="6" cy="7" r="2"/><circle cx="12" cy="4.5" r="2"/><circle cx="18" cy="7" r="2"/>
+              <path d="M8.5 13.5c0-2.2 1.6-3.8 3.5-3.8s3.5 1.6 3.5 3.8c0 2.5-1.8 4.5-3.5 4.5s-3.5-2-3.5-4.5z"/>
+            </svg>
+          </div>
+
+          <button type="button" onclick="document.getElementById('audioFile').click()" class="px-4 py-1.5 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white text-xs font-semibold border border-emerald-300/40 shadow-sm transition" data-i18n="upload.choose_btn">
+            Chọn tệp
+          </button>
+
+          <p id="selectedFileLabel" class="text-[11px] text-[#8aa89c] mt-2 truncate px-1"></p>
+        </div>
       </div>
 
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Thuật ngữ bổ sung từ Slide (tùy chọn)</label>
-        <textarea id="extraKw" rows="2" placeholder="VD: DAX, Power Query, 樞紐分析表" class="w-full text-xs p-2.5 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500"></textarea>
-        <button id="btnEnhance" onclick="runAI()" class="mt-2 w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition">
-          2. Chuẩn hóa &amp; Giải thích AI
-        </button>
+      <!-- Button 1: Run ASR -->
+      <button id="btnStart" type="button" onclick="startASR()" class="btn-neon w-full py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zm7 10a7 7 0 01-14 0M12 18v4m-4 0h8"/></svg>
+        <span data-i18n="action.step1_asr">1. Nhận diện giọng nói</span>
+      </button>
+
+      <!-- Extra Slide Keywords Card -->
+      <div class="forest-card rounded-2xl p-3.5">
+        <label for="extraKw" class="block text-xs font-semibold text-emerald-50 mb-2" data-i18n="keywords.label">
+          Thuật ngữ bổ sung từ Slide (tùy chọn)
+        </label>
+        <textarea id="extraKw" rows="3" data-i18n-placeholder="keywords.placeholder" placeholder="VD: DAX, Power Query, 樞紐分析" class="select-text w-full text-xs p-2.5 rounded-xl bg-[#152a22] text-emerald-50 placeholder-[#729386] border border-emerald-400/20 focus:outline-none focus:border-emerald-400/70 resize-none"></textarea>
       </div>
 
-      <div class="border-t border-slate-100 pt-3">
-        <button onclick="loadDemo()" class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">
-          Xem thử ngay bài mẫu Power BI
+      <!-- Button 2: Gemini 3-Layer Post-Process -->
+      <div class="relative">
+        <button id="btnEnhance" type="button" onclick="runAI()" class="btn-neon w-full py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm6.5 12l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z"/></svg>
+          <span data-i18n="action.step2_ai">2. Chuẩn hóa &amp; Giải thích AI</span>
         </button>
+        <span class="pointer-events-none absolute -top-2.5 -right-1 text-base drop-shadow" aria-hidden="true">🎓</span>
       </div>
 
-      <div id="statusBox" class="hidden p-3 rounded-lg bg-blue-50 text-blue-800 text-xs leading-relaxed"></div>
-      <div id="metaBox" class="text-xs text-slate-500 space-y-1"></div>
+      <!-- Demo Sample Button -->
+      <button type="button" onclick="loadDemo()" class="btn-forest w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M10 8.5l6 3.5-6 3.5v-7z"/></svg>
+        <span data-i18n="action.load_demo">Xem thử ngay bài mẫu Power BI</span>
+      </button>
+
+      <!-- Live Status & Metadata -->
+      <div id="statusBox" class="hidden p-3 rounded-xl bg-emerald-950/80 border border-emerald-400/30 text-emerald-200 text-xs leading-relaxed select-text"></div>
+      <div id="metaBox" class="text-xs text-[#9cb8ad] space-y-1 px-1 select-text"></div>
     </aside>
 
-    <!-- Cột giữa: Audio & Văn bản bài giảng -->
-    <main class="lg:col-span-5 flex flex-col overflow-hidden bg-slate-50">
-      <div class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <audio id="player" controls class="h-8 max-w-xs"></audio>
-        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs">
-          <button id="tabLayer2" onclick="switchLayer(2)" class="px-2.5 py-1 rounded-md bg-white shadow-sm font-semibold text-blue-700">Lớp 2: Đã chuẩn hóa</button>
-          <button id="tabLayer1" onclick="switchLayer(1)" class="px-2.5 py-1 rounded-md text-slate-600">Lớp 1: Gốc ASR</button>
+    <!-- Center Column: Waveform Player, Layer Switcher & Transcript -->
+    <main class="lg:col-span-5 flex flex-col lg:overflow-hidden bg-[#162c25]">
+      <div class="px-5 pt-4 pb-3 border-b border-emerald-400/15 space-y-3 shrink-0">
+
+        <!-- Custom Waveform Audio Bar -->
+        <div class="forest-card rounded-2xl px-3.5 py-2.5 flex items-center gap-3">
+          <audio id="player" class="hidden"></audio>
+
+          <button id="playToggleBtn" type="button" onclick="togglePlay()" class="w-8 h-8 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0 transition" aria-label="Play or Pause">
+            <svg id="iconPlay" class="w-3.5 h-3.5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="iconPause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+
+          <span id="timeDisplay" class="text-xs font-mono text-[#c7dfd5] whitespace-nowrap shrink-0">0:00 / 0:00</span>
+
+          <!-- Interactive Waveform -->
+          <div id="waveformBars" onclick="seekFromWaveform(event)" class="flex-1 h-8 flex items-center justify-between gap-[2px] cursor-pointer px-1 overflow-hidden" title="Click to seek"></div>
+
+          <!-- Volume -->
+          <div class="hidden sm:flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="toggleMute()" class="text-[#9cb8ad] hover:text-emerald-300 transition" aria-label="Mute or Unmute">
+              <svg id="iconVolOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"/></svg>
+              <svg id="iconVolOff" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm11 4l-6 6m0-6l6 6"/></svg>
+            </button>
+            <input id="volSlider" type="range" min="0" max="1" step="0.05" value="1" oninput="changeVolume(this.value)" class="emerald-slider w-16" aria-label="Volume" />
+          </div>
+
+          <!-- Playback Speed -->
+          <button id="speedBtn" type="button" onclick="cycleSpeed()" class="px-2 py-0.5 rounded-md bg-[#142820] border border-emerald-400/25 text-[11px] font-mono text-emerald-300 hover:border-emerald-400/60 shrink-0 transition" title="Playback Speed">
+            1.0x
+          </button>
+        </div>
+
+        <!-- Layer Tabs -->
+        <div class="inline-flex rounded-xl bg-[#12241e] border border-emerald-400/20 p-1 text-xs">
+          <button id="tabLayer2" type="button" onclick="switchLayer(2)" class="px-3.5 py-1.5 rounded-lg font-semibold pill-active transition" data-i18n="layer.clean">
+            Lớp 2: Đã chuẩn hóa
+          </button>
+          <button id="tabLayer1" type="button" onclick="switchLayer(1)" class="px-3.5 py-1.5 rounded-lg font-medium text-[#9cb8ad] hover:text-emerald-200 transition" data-i18n="layer.raw">
+            Lớp 1: Gốc ASR
+          </button>
         </div>
       </div>
 
-      <div id="transcriptArea" class="flex-1 overflow-y-auto p-5 space-y-3">
-        <div class="text-center text-slate-400 text-sm mt-20">
-          Chọn file bài giảng ở cột trái hoặc bấm <b>"Xem thử ngay bài mẫu Power BI"</b> để trải nghiệm.
-        </div>
-      </div>
+      <!-- Transcript or Mascot Empty State -->
+      <div id="transcriptArea" class="flex-1 lg:overflow-y-auto p-5 space-y-3 select-text"></div>
     </main>
 
-    <!-- Cột phải: Thuật ngữ & Nhật ký sửa lỗi -->
-    <section class="lg:col-span-4 bg-white border-l border-slate-200 flex flex-col overflow-hidden">
-      <div class="border-b border-slate-200 px-4 pt-2 flex gap-4 text-xs font-semibold shrink-0">
-        <button id="rTabTerms" onclick="switchRightTab('terms')" class="pb-2.5 border-b-2 border-blue-600 text-blue-600">
-          Thuật ngữ (<span id="termCount">0</span>)
+    <!-- Right Column: Terminology & AI Correction Log -->
+    <section class="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-emerald-400/15 bg-[#172e26] flex flex-col lg:overflow-hidden">
+      <div class="border-b border-emerald-400/15 px-5 pt-3 flex gap-6 text-xs font-semibold shrink-0">
+        <button id="rTabTerms" type="button" onclick="switchRightTab('terms')" class="pb-3 border-b-2 border-emerald-400 text-emerald-300 transition">
+          <span data-i18n="right.terms_tab">Thuật ngữ</span> (<span id="termCount">0</span>)
         </button>
-        <button id="rTabCorr" onclick="switchRightTab('corr')" class="pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-700">
-          Nhật ký AI sửa (<span id="corrCount">0</span>)
+        <button id="rTabCorr" type="button" onclick="switchRightTab('corr')" class="pb-3 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition">
+          <span data-i18n="right.corr_tab">Nhật ký AI sửa</span> (<span id="corrCount">0</span>)
         </button>
       </div>
 
-      <div id="panelTerms" class="flex-1 overflow-y-auto p-4 space-y-3">
-        <p class="text-xs text-slate-400">Chưa có thuật ngữ nào được trích xuất.</p>
-      </div>
-
-      <div id="panelCorr" class="hidden flex-1 overflow-y-auto p-4 space-y-2.5">
-        <p class="text-xs text-slate-400">Chưa có dữ liệu đối chiếu sửa lỗi.</p>
-      </div>
+      <div id="panelTerms" class="flex-1 lg:overflow-y-auto p-4 space-y-3 select-text"></div>
+      <div id="panelCorr" class="hidden flex-1 lg:overflow-y-auto p-4 space-y-2.5 select-text"></div>
     </section>
 
   </div>
 
 <script>
+const UI_I18N = {
+  "vi": {
+    "app.page_title": "StudyMate — Trợ lý học tập chuyên ngành tiếng Trung",
+    "header.mascot_badge": "Thằn Lằn Học Thuật AI",
+    "header.subtitle": "中文專業課程學習輔助系統 • Breeze ASR 25 (INT8) + Gemini 3-Layer Post-Processing",
+    "export.txt": "Tải TXT",
+    "export.srt": "Tải SRT",
+    "export.json": "Tải JSON",
+    "upload.card_title": "Tải lên Audio / Video bài giảng",
+    "upload.choose_btn": "Chọn tệp",
+    "upload.no_file": "Chưa có tệp nào được chọn",
+    "action.step1_asr": "1. Nhận diện giọng nói",
+    "keywords.label": "Thuật ngữ bổ sung từ Slide (tùy chọn)",
+    "keywords.placeholder": "VD: DAX, Power Query, 樞紐分析",
+    "action.step2_ai": "2. Chuẩn hóa & Giải thích AI",
+    "action.load_demo": "Xem thử ngay bài mẫu Power BI",
+    "layer.clean": "Lớp 2: Đã chuẩn hóa",
+    "layer.raw": "Lớp 1: Gốc ASR",
+    "empty.speech_top": "ỦA ALO?",
+    "empty.speech_bottom": "HỌC BÀI THÔI!",
+    "empty.guide_prefix": "Chọn file bài giảng ở cột trái hoặc bấm",
+    "empty.guide_cta": "\"Xem thử ngay bài mẫu Power BI\"",
+    "empty.guide_suffix": "để trải nghiệm.",
+    "right.terms_tab": "Thuật ngữ",
+    "right.corr_tab": "Nhật ký AI sửa",
+    "right.empty_terms": "Chưa có thuật ngữ nào được trích xuất.",
+    "right.empty_corr": "Chưa có dữ liệu đối chiếu sửa lỗi.",
+    "right.no_corr_needed": "Không có lỗi nào cần sửa.",
+    "term.original_alias": "Tên gốc trong transcript",
+    "term.meaning": "Nghĩa",
+    "term.listen_tooltip": "Nghe đoạn xuất hiện thuật ngữ",
+    "corr.timestamp_prefix": "Mốc",
+    "corr.listen_tooltip": "Nghe đoạn sửa lỗi này",
+    "meta.file": "File",
+    "meta.duration": "Thời lượng",
+    "meta.demo_file": "Bài mẫu",
+    "meta.model": "Mô hình",
+    "status.select_file_first": "Bạn hãy chọn file bài giảng trước.",
+    "status.need_asr_first": "Cần có kết quả nhận diện giọng nói trước khi chuẩn hóa AI.",
+    "status.asr_running": "Đang nhận diện bằng Breeze ASR 25... ({elapsed})",
+    "status.asr_done": "Nhận diện xong! Bấm \"2. Chuẩn hóa & Giải thích AI\" để thêm dấu câu và trích xuất thuật ngữ.",
+    "status.ai_running": "Gemini đang thêm dấu câu, sửa lỗi đồng âm và giải thích thuật ngữ...",
+    "status.ai_done": "Hoàn tất trong {sec}s: đã sửa {corrs} lỗi, trích xuất {terms} thuật ngữ.",
+    "status.demo_loaded": "Đã nạp bài giảng mẫu Power BI (25 đoạn đầu) để xem trước giao diện.",
+    "status.demo_no_audio": "Chế độ xem mẫu chưa nạp file âm thanh. Hãy chọn file bài giảng ở cột trái để nghe theo mốc thời gian.",
+    "status.no_demo": "Chưa có file dữ liệu mẫu.",
+    "status.no_data_export": "Chưa có dữ liệu để tải xuống.",
+    "status.no_srt_export": "Chưa có dữ liệu phụ đề SRT.",
+    "status.error_prefix": "Lỗi: "
+  },
+  "en": {
+    "app.page_title": "StudyMate — Chinese EMI/专业 Course Learning Assistant",
+    "header.mascot_badge": "Academic Gecko AI",
+    "header.subtitle": "中文專業課程學習輔助系統 • Breeze ASR 25 (INT8) + Gemini 3-Layer Post-Processing",
+    "export.txt": "Export TXT",
+    "export.srt": "Export SRT",
+    "export.json": "Export JSON",
+    "upload.card_title": "Upload Lecture Audio / Video",
+    "upload.choose_btn": "Choose File",
+    "upload.no_file": "No file chosen",
+    "action.step1_asr": "1. Transcribe Speech (ASR)",
+    "keywords.label": "Extra Terms from Slides (optional)",
+    "keywords.placeholder": "e.g., DAX, Power Query, 樞紐分析",
+    "action.step2_ai": "2. AI Proofread & Explain",
+    "action.load_demo": "Try Power BI Demo Sample",
+    "layer.clean": "Layer 2: AI Normalized",
+    "layer.raw": "Layer 1: Raw ASR",
+    "empty.speech_top": "HEY THERE!",
+    "empty.speech_bottom": "TIME TO STUDY!",
+    "empty.guide_prefix": "Select a lecture file on the left or click",
+    "empty.guide_cta": "\"Try Power BI Demo Sample\"",
+    "empty.guide_suffix": "to explore.",
+    "right.terms_tab": "Glossary Terms",
+    "right.corr_tab": "AI Edit Log",
+    "right.empty_terms": "No domain terms extracted yet.",
+    "right.empty_corr": "No AI proofreading records yet.",
+    "right.no_corr_needed": "No corrections needed.",
+    "term.original_alias": "Original in Transcript",
+    "term.meaning": "Meaning (VI)",
+    "term.listen_tooltip": "Jump to audio where this term appears",
+    "corr.timestamp_prefix": "At",
+    "corr.listen_tooltip": "Listen to this corrected segment",
+    "meta.file": "File",
+    "meta.duration": "Duration",
+    "meta.demo_file": "Demo Sample",
+    "meta.model": "Model",
+    "status.select_file_first": "Please choose a lecture audio/video file first.",
+    "status.need_asr_first": "Please run step 1 (ASR transcription) first.",
+    "status.asr_running": "Transcribing with Breeze ASR 25... ({elapsed})",
+    "status.asr_done": "Transcription complete! Click \"2. AI Proofread & Explain\" to add punctuation and extract glossary terms.",
+    "status.ai_running": "Gemini is adding punctuation, fixing homophones, and explaining domain terms...",
+    "status.ai_done": "Completed in {sec}s: fixed {corrs} errors, extracted {terms} glossary terms.",
+    "status.demo_loaded": "Loaded Power BI demo sample (first 25 segments) for preview.",
+    "status.demo_no_audio": "Demo preview has no local audio loaded. Select an audio file on the left to play timestamps.",
+    "status.no_demo": "Demo sample data was not found.",
+    "status.no_data_export": "No transcript data available to export yet.",
+    "status.no_srt_export": "No SRT subtitle data available yet.",
+    "status.error_prefix": "Error: "
+  },
+  "zh-TW": {
+    "app.page_title": "StudyMate — 中文專業課程學習輔助系統",
+    "header.mascot_badge": "學術守宮 AI 助教",
+    "header.subtitle": "中文專業課程學習輔助系統 • Breeze ASR 25 (INT8) + Gemini 三層式後處理架構",
+    "export.txt": "下載 TXT",
+    "export.srt": "下載 SRT",
+    "export.json": "下載 JSON",
+    "upload.card_title": "上傳課程音訊／影片檔",
+    "upload.choose_btn": "選擇檔案",
+    "upload.no_file": "尚未選擇任何檔案",
+    "action.step1_asr": "1. 開始語音辨識",
+    "keywords.label": "投影片補充術語（選填）",
+    "keywords.placeholder": "例：DAX, Power Query, 樞紐分析",
+    "action.step2_ai": "2. AI 標點校對與術語解析",
+    "action.load_demo": "立即預覽 Power BI 示範課程",
+    "layer.clean": "第二層：AI 校對標準版",
+    "layer.raw": "第一層：ASR 原始辨識",
+    "empty.speech_top": "喂～同學！",
+    "empty.speech_bottom": "開始上課學習囉！",
+    "empty.guide_prefix": "請在左側選擇課程音訊檔，或點擊",
+    "empty.guide_cta": "「立即預覽 Power BI 示範課程」",
+    "empty.guide_suffix": "體驗完整功能。",
+    "right.terms_tab": "專業術語",
+    "right.corr_tab": "AI 校對紀錄",
+    "right.empty_terms": "尚未提取任何專業術語。",
+    "right.empty_corr": "尚無 AI 校對修正紀錄。",
+    "right.no_corr_needed": "無須修正之錯字。",
+    "term.original_alias": "逐字稿原詞",
+    "term.meaning": "越文詞義",
+    "term.listen_tooltip": "點擊跳轉並收聽此術語片段",
+    "corr.timestamp_prefix": "時間",
+    "corr.listen_tooltip": "收聽此修正片段",
+    "meta.file": "檔案",
+    "meta.duration": "長度",
+    "meta.demo_file": "示範課程",
+    "meta.model": "辨識模型",
+    "status.select_file_first": "請先選擇課程音訊或影片檔案。",
+    "status.need_asr_first": "請先執行步驟 1 語音辨識。",
+    "status.asr_running": "正在使用 Breeze ASR 25 進行語音辨識... ({elapsed})",
+    "status.asr_done": "語音辨識完成！請點擊「2. AI 標點校對與術語解析」補上標點並提取專業術語。",
+    "status.ai_running": "Gemini 正在補上繁體標點、修正同音誤辨並解析專業術語...",
+    "status.ai_done": "後處理完成（耗時 {sec} 秒）：共修正 {corrs} 處誤辨、提取 {terms} 個專業術語。",
+    "status.demo_loaded": "已載入 Power BI 示範課程（前 25 段）供預覽介面。",
+    "status.demo_no_audio": "示範預覽模式未載入音訊檔；若需跳轉收聽，請於左側選擇課程音訊檔。",
+    "status.no_demo": "找不到示範課程資料檔。",
+    "status.no_data_export": "目前尚無可匯出的逐字稿內容。",
+    "status.no_srt_export": "目前尚無可匯出的 SRT 字幕。",
+    "status.error_prefix": "錯誤："
+  }
+};
+
+const LANG_STORAGE_KEY = "studymate_ui_lang";
+const DEFAULT_WAVE_HEIGHTS = [
+  18, 28, 42, 24, 62, 85, 36, 52, 74, 30, 44, 92, 56, 28, 64, 48, 82, 38, 25, 68, 90, 45,
+  32, 76, 54, 88, 40, 26, 60, 78, 35, 50, 84, 42, 30, 66, 52, 72, 38, 24, 58, 44, 30, 20
+];
+const SPEED_STEPS = [1.0, 1.25, 1.5, 2.0, 0.75];
+
+let currentLang = "vi";
 let asrData = null;
 let aiData = null;
 let currentLayer = 2;
+let currentRightTab = "terms";
+let selectedFileName = "";
+let loadedAudioBlobUrl = "";
+let wavePeaks = DEFAULT_WAVE_HEIGHTS.slice();
+let speedIdx = 0;
+let lastStatusState = null; // { key, vars, rawError }
+let metaMode = null;        // "live" | "demo" | null
+
+function safeGetLang() {
+  try {
+    const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+    if (saved && UI_I18N[saved]) return saved;
+  } catch (_) {}
+  return "vi";
+}
+
+function safeSaveLang(lang) {
+  try { window.localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (_) {}
+}
+
+function t(key, vars) {
+  const dict = UI_I18N[currentLang] || UI_I18N["vi"];
+  let str = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : key;
+  if (vars) {
+    Object.keys(vars).forEach(k => {
+      str = str.split(`{${k}}`).join(String(vars[k]));
+    });
+  }
+  return str;
+}
 
 function fmt(sec) {
   const s = Math.max(0, Number(sec) || 0);
-  return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+}
+
+function fmtPad(sec) {
+  const s = Math.max(0, Number(sec) || 0);
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 }
 
 function fmtSrt(sec) {
@@ -117,7 +524,7 @@ function fmtSrt(sec) {
   const m = Math.floor((msTotal % 3600000) / 60000);
   const s = Math.floor((msTotal % 60000) / 1000);
   const ms = msTotal % 1000;
-  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(ms).padStart(3,'0')}`;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
 }
 
 function esc(str) {
@@ -128,52 +535,179 @@ function esc(str) {
     .replace(/"/g, '&quot;');
 }
 
-function setStatus(msg) {
+function setStatusI18n(key, vars, rawError) {
+  lastStatusState = { key, vars: vars || null, rawError: rawError || "" };
+  renderStatusBox();
+}
+
+function renderStatusBox() {
   const box = document.getElementById('statusBox');
+  if (!lastStatusState) {
+    box.classList.add('hidden');
+    return;
+  }
   box.classList.remove('hidden');
-  box.textContent = msg;
+  const base = t(lastStatusState.key, lastStatusState.vars);
+  box.textContent = lastStatusState.rawError ? (base + lastStatusState.rawError) : base;
+}
+
+function renderMetaBox() {
+  const box = document.getElementById('metaBox');
+  if (!metaMode || !asrData) {
+    box.innerHTML = '';
+    return;
+  }
+  if (metaMode === 'live') {
+    box.innerHTML = `<div><b class="text-emerald-300">${esc(t('meta.file'))}:</b> ${esc(asrData.file_name)}</div>` +
+                    `<div><b class="text-emerald-300">${esc(t('meta.duration'))}:</b> ${fmtPad(asrData.timing?.audio_duration_seconds)}</div>`;
+  } else if (metaMode === 'demo') {
+    box.innerHTML = `<div><b class="text-emerald-300">${esc(t('meta.demo_file'))}:</b> ${esc(asrData.file_name)}</div>` +
+                    `<div><b class="text-emerald-300">${esc(t('meta.model'))}:</b> ${esc(asrData.model)}</div>`;
+  }
+}
+
+function renderWaveform(progressRatio) {
+  const wrap = document.getElementById('waveformBars');
+  const ratio = Math.max(0, Math.min(1, Number(progressRatio) || 0));
+  const activeCount = Math.round(ratio * wavePeaks.length);
+  wrap.innerHTML = wavePeaks.map((h, idx) => {
+    const cls = idx < activeCount ? 'wave-bar played' : 'wave-bar';
+    return `<span class="${cls}" style="height:${Math.max(14, Math.min(96, h))}%"></span>`;
+  }).join('');
+}
+
+async function extractWaveformPeaks(file) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const buf = await file.arrayBuffer();
+    const audioBuf = await ctx.decodeAudioData(buf);
+    const chan = audioBuf.getChannelData(0);
+    const bars = DEFAULT_WAVE_HEIGHTS.length;
+    const step = Math.max(1, Math.floor(chan.length / bars));
+    const raw = [];
+    let maxVal = 0.01;
+    for (let i = 0; i < bars; i++) {
+      let sum = 0;
+      const start = i * step;
+      const count = Math.min(step, chan.length - start);
+      const stride = Math.max(1, Math.floor(count / 200));
+      let samples = 0;
+      for (let j = 0; j < count; j += stride) {
+        sum += Math.abs(chan[start + j]);
+        samples++;
+      }
+      const avg = samples ? sum / samples : 0;
+      if (avg > maxVal) maxVal = avg;
+      raw.push(avg);
+    }
+    wavePeaks = raw.map(v => Math.round(18 + (v / maxVal) * 78));
+    renderWaveform(0);
+    ctx.close();
+  } catch (_) {
+    wavePeaks = DEFAULT_WAVE_HEIGHTS.slice();
+    renderWaveform(0);
+  }
+}
+
+function togglePlay() {
+  const p = document.getElementById('player');
+  if (!p.src) {
+    setStatusI18n(metaMode === 'demo' ? 'status.demo_no_audio' : 'status.select_file_first');
+    return;
+  }
+  if (p.paused) {
+    p.play().catch(() => {});
+  } else {
+    p.pause();
+  }
+}
+
+function seekFromWaveform(ev) {
+  const p = document.getElementById('player');
+  if (!p.src || !Number.isFinite(p.duration) || p.duration <= 0) {
+    setStatusI18n(metaMode === 'demo' ? 'status.demo_no_audio' : 'status.select_file_first');
+    return;
+  }
+  const rect = ev.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+  p.currentTime = ratio * p.duration;
+  p.play().catch(() => {});
+}
+
+function toggleMute() {
+  const p = document.getElementById('player');
+  p.muted = !p.muted;
+  document.getElementById('iconVolOn').classList.toggle('hidden', p.muted);
+  document.getElementById('iconVolOff').classList.toggle('hidden', !p.muted);
+}
+
+function changeVolume(val) {
+  const p = document.getElementById('player');
+  p.volume = Math.max(0, Math.min(1, Number(val)));
+  if (p.volume > 0 && p.muted) {
+    p.muted = false;
+    document.getElementById('iconVolOn').classList.remove('hidden');
+    document.getElementById('iconVolOff').classList.add('hidden');
+  }
+}
+
+function cycleSpeed() {
+  speedIdx = (speedIdx + 1) % SPEED_STEPS.length;
+  const rate = SPEED_STEPS[speedIdx];
+  document.getElementById('player').playbackRate = rate;
+  document.getElementById('speedBtn').textContent = rate.toFixed(rate % 1 === 0 ? 1 : 2).replace(/0$/, '') + 'x';
 }
 
 function seekTo(sec) {
   const p = document.getElementById('player');
-  const t = Number(sec);
+  const timeSec = Number(sec);
   if (!p || !p.src) {
-    setStatus('Chế độ xem mẫu chưa nạp file âm thanh. Hãy chọn file bài giảng ở cột trái để nghe theo mốc thời gian.');
+    setStatusI18n('status.demo_no_audio');
     return;
   }
-  if (Number.isFinite(t)) {
-    p.currentTime = Math.max(0, t);
+  if (Number.isFinite(timeSec)) {
+    p.currentTime = Math.max(0, timeSec);
     const pr = p.play();
     if (pr && typeof pr.catch === 'function') pr.catch(() => {});
   }
 }
 
-
 function switchLayer(layer) {
   currentLayer = layer;
-  document.getElementById('tabLayer2').className = layer === 2 ? 'px-2.5 py-1 rounded-md bg-white shadow-sm font-semibold text-blue-700' : 'px-2.5 py-1 rounded-md text-slate-600';
-  document.getElementById('tabLayer1').className = layer === 1 ? 'px-2.5 py-1 rounded-md bg-white shadow-sm font-semibold text-blue-700' : 'px-2.5 py-1 rounded-md text-slate-600';
+  const btn2 = document.getElementById('tabLayer2');
+  const btn1 = document.getElementById('tabLayer1');
+  btn2.className = layer === 2
+    ? 'px-3.5 py-1.5 rounded-lg font-semibold pill-active transition'
+    : 'px-3.5 py-1.5 rounded-lg font-medium text-[#9cb8ad] hover:text-emerald-200 transition';
+  btn1.className = layer === 1
+    ? 'px-3.5 py-1.5 rounded-lg font-semibold pill-active transition'
+    : 'px-3.5 py-1.5 rounded-lg font-medium text-[#9cb8ad] hover:text-emerald-200 transition';
   renderTranscript();
 }
 
 function switchRightTab(tab) {
+  currentRightTab = tab;
   const isTerms = tab === 'terms';
   document.getElementById('panelTerms').classList.toggle('hidden', !isTerms);
   document.getElementById('panelCorr').classList.toggle('hidden', isTerms);
-  document.getElementById('rTabTerms').className = isTerms ? 'pb-2.5 border-b-2 border-blue-600 text-blue-600' : 'pb-2.5 border-b-2 border-transparent text-slate-500';
-  document.getElementById('rTabCorr').className = !isTerms ? 'pb-2.5 border-b-2 border-blue-600 text-blue-600' : 'pb-2.5 border-b-2 border-transparent text-slate-500';
+  document.getElementById('rTabTerms').className = isTerms
+    ? 'pb-3 border-b-2 border-emerald-400 text-emerald-300 transition'
+    : 'pb-3 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition';
+  document.getElementById('rTabCorr').className = !isTerms
+    ? 'pb-3 border-b-2 border-emerald-400 text-emerald-300 transition'
+    : 'pb-3 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition';
 }
 
 function highlightTerms(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  const escapedHtml = div.innerHTML;
+  const escapedHtml = esc(text);
   const rawTerms = (aiData && Array.isArray(aiData.terms)) ? aiData.terms : [];
   if (!rawTerms.length) return escapedHtml;
 
   const surfaceToIdx = new Map();
-  rawTerms.forEach((t, origIdx) => {
-    const forms = [t.term_zh, ...(Array.isArray(t.term_originals) ? t.term_originals : [])];
+  rawTerms.forEach((termObj, origIdx) => {
+    const forms = [termObj.term_zh, ...(Array.isArray(termObj.term_originals) ? termObj.term_originals : [])];
     forms.forEach(f => {
       const cleanForm = String(f || '').trim();
       if (cleanForm && !surfaceToIdx.has(cleanForm)) {
@@ -185,39 +719,69 @@ function highlightTerms(text) {
   const allForms = Array.from(surfaceToIdx.keys()).sort((a, b) => b.length - a.length);
   if (!allForms.length) return escapedHtml;
 
-  const pattern = new RegExp(allForms.map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+  const pattern = new RegExp(allForms.map(f => esc(f).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
   return escapedHtml.replace(pattern, match => {
     const idx = surfaceToIdx.get(match);
     return idx !== undefined ? `<span class="term-badge" onclick="focusTerm(${idx})">${match}</span>` : match;
   });
 }
 
-
 function focusTerm(idx) {
   switchRightTab('terms');
   const el = document.getElementById(`term-card-${idx}`);
   if (el) {
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.classList.add('ring-2', 'ring-blue-500');
-    setTimeout(() => el.classList.remove('ring-2', 'ring-blue-500'), 1500);
+    el.classList.add('ring-2', 'ring-emerald-400');
+    setTimeout(() => el.classList.remove('ring-2', 'ring-emerald-400'), 1500);
   }
+}
+
+function renderEmptyCenter() {
+  return `
+    <div class="min-h-[380px] h-full flex flex-col items-center justify-center py-4">
+      <div class="relative flex items-center justify-center mb-3">
+        <img src="/static/mascot_center.png" alt="StudyMate Gecko Mascot" class="w-52 sm:w-56 h-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]" />
+        <div class="speech-bubble absolute -top-2 -right-8 sm:-right-14 px-4 py-2.5 rounded-full text-center leading-tight">
+          <div class="text-xs sm:text-sm font-extrabold tracking-wide">${esc(t('empty.speech_top'))}</div>
+          <div class="text-[11px] sm:text-xs font-bold">${esc(t('empty.speech_bottom'))}</div>
+        </div>
+      </div>
+
+      <div class="relative max-w-sm w-full forest-card rounded-2xl px-5 py-4 text-center">
+        <span class="absolute -top-3 -left-2 text-lg drop-shadow" aria-hidden="true">📖</span>
+        <span class="absolute -top-3 right-3 text-emerald-400 font-extrabold text-base" aria-hidden="true">?</span>
+        <p class="text-xs sm:text-[13px] text-[#d6ebe2] leading-relaxed">
+          ${esc(t('empty.guide_prefix'))}
+          <button type="button" onclick="loadDemo()" class="font-bold text-white underline decoration-emerald-400/70 hover:text-emerald-300 transition mx-0.5">
+            ${esc(t('empty.guide_cta'))}
+          </button>
+          ${esc(t('empty.guide_suffix'))}
+        </p>
+        <span class="absolute -bottom-2.5 -right-2 text-base drop-shadow" aria-hidden="true">🎓</span>
+      </div>
+    </div>`;
 }
 
 function renderTranscript() {
   const box = document.getElementById('transcriptArea');
   const segs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : []);
-  if (!segs || !segs.length) return;
+  if (!segs || !segs.length) {
+    box.innerHTML = renderEmptyCenter();
+    return;
+  }
 
   box.innerHTML = segs.map(s => {
     const raw = s.text_raw || s.text || '';
     const clean = s.text_clean || raw;
-    const content = (currentLayer === 2 && aiData) ? highlightTerms(clean) : `<span class="text-slate-700">${esc(raw)}</span>`;
+    const content = (currentLayer === 2 && aiData)
+      ? highlightTerms(clean)
+      : `<span class="text-[#d4e8df]">${esc(raw)}</span>`;
     return `
-      <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 hover:border-blue-300 transition">
-        <button onclick="seekTo(${s.start})" class="text-[11px] font-mono text-blue-600 bg-blue-50 px-2 py-0.5 rounded mb-1 hover:bg-blue-100">
-          ▶ ${fmt(s.start)} - ${fmt(s.end)}
+      <div class="forest-card p-3.5 rounded-xl hover:border-emerald-400/45 transition">
+        <button type="button" onclick="seekTo(${Number(s.start)})" class="text-[11px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-0.5 rounded-md mb-1.5 hover:bg-emerald-500/30 transition">
+          ▶ ${fmtPad(s.start)} - ${fmtPad(s.end)}
         </button>
-        <div class="zh-text text-slate-900">${content}</div>
+        <div class="zh-text text-emerald-50">${content}</div>
       </div>`;
   }).join('');
 }
@@ -228,67 +792,131 @@ function renderRightPanels() {
   document.getElementById('termCount').textContent = terms.length;
   document.getElementById('corrCount').textContent = corrs.length;
 
-  document.getElementById('panelTerms').innerHTML = terms.length ? terms.map((t, idx) => {
-    const originals = Array.isArray(t.term_originals) ? t.term_originals.filter(Boolean) : [];
-    const showOriginals = originals.length > 1 || (originals.length === 1 && originals[0] !== t.term_zh);
-    const timeList = Array.isArray(t.timestamps) ? t.timestamps : [];
-    return `
-    <div id="term-card-${idx}" class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 transition">
-      <div class="flex items-baseline justify-between gap-2">
-        <span class="font-bold text-base text-blue-800">${esc(t.term_zh)}</span>
-        <span class="text-[11px] text-slate-500">${esc(t.term_en || '')}</span>
-      </div>
-      <div class="text-xs text-slate-500 mb-1">${esc(t.pinyin || '')}</div>
-      ${showOriginals ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded mb-1">Tên gọi gốc: ${esc(originals.join('、'))}</div>` : ''}
-      <div class="text-xs font-semibold text-slate-800">Nghĩa: ${esc(t.meaning_vi || '')}</div>
-      <p class="text-xs text-slate-600 mt-1 leading-relaxed">${esc(t.explanation_vi || '')}</p>
-      ${timeList.length ? `<div class="mt-2 flex flex-wrap gap-1">${timeList.map(ts => `<button onclick="seekTo(${Number(ts)})" title="Nghe đoạn xuất hiện thuật ngữ" class="text-[11px] font-mono px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded hover:bg-blue-200">▶ ${fmt(ts)}</button>`).join('')}</div>` : ''}
-    </div>`;
-  }).join('') : '<p class="text-xs text-slate-400">Chưa có thuật ngữ.</p>';
+  const panelTerms = document.getElementById('panelTerms');
+  if (!terms.length) {
+    panelTerms.innerHTML = `
+      <div class="min-h-[300px] h-full flex flex-col items-center justify-center text-center px-4 py-8">
+        <img src="/static/mascot_terms.png" alt="Glossary Inspector Mascot" class="w-28 h-28 object-contain mb-3 opacity-95 drop-shadow-md" />
+        <p class="text-xs text-[#9cb8ad]">${esc(t('right.empty_terms'))}</p>
+      </div>`;
+  } else {
+    panelTerms.innerHTML = terms.map((termObj, idx) => {
+      const originals = Array.isArray(termObj.term_originals) ? termObj.term_originals.filter(Boolean) : [];
+      const showOriginals = originals.length > 1 || (originals.length === 1 && originals[0] !== termObj.term_zh);
+      const timeList = Array.isArray(termObj.timestamps) ? termObj.timestamps : [];
+      return `
+      <div id="term-card-${idx}" class="forest-card p-3.5 rounded-xl transition">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="font-bold text-base text-emerald-300">${esc(termObj.term_zh)}</span>
+          <span class="text-[11px] text-[#9cb8ad] font-medium">${esc(termObj.term_en || '')}</span>
+        </div>
+        <div class="text-xs text-emerald-200/70 mb-1.5">${esc(termObj.pinyin || '')}</div>
+        ${showOriginals ? `<div class="text-[11px] text-amber-200 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded mb-1.5">${esc(t('term.original_alias'))}: ${esc(originals.join('、'))}</div>` : ''}
+        <div class="text-xs font-semibold text-emerald-50">${esc(t('term.meaning'))}: ${esc(termObj.meaning_vi || '')}</div>
+        <p class="text-xs text-[#b8d1c6] mt-1 leading-relaxed">${esc(termObj.explanation_vi || '')}</p>
+        ${timeList.length ? `<div class="mt-2.5 flex flex-wrap gap-1.5">${timeList.map(ts => `<button type="button" onclick="seekTo(${Number(ts)})" title="${esc(t('term.listen_tooltip'))}" class="text-[11px] font-mono px-2 py-0.5 bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 rounded hover:bg-emerald-500/30 transition">▶ ${fmtPad(ts)}</button>`).join('')}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
 
-  document.getElementById('panelCorr').innerHTML = corrs.length ? corrs.map(c => `
-    <div class="p-2.5 rounded-lg border border-slate-200 text-xs">
-      <div class="flex items-center justify-between text-slate-400 mb-1">
-        ${c.timestamp_sec !== null && c.timestamp_sec !== undefined
-          ? `<button onclick="seekTo(${Number(c.timestamp_sec)})" title="Nghe đoạn sửa lỗi này" class="font-mono text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded hover:bg-blue-100">▶ Mốc ${fmt(c.timestamp_sec)}</button>`
-          : '<span>Mốc --:--</span>'}
-        <span>${esc(c.reason || '')}</span>
+  const panelCorr = document.getElementById('panelCorr');
+  if (!aiData) {
+    panelCorr.innerHTML = `
+      <div class="min-h-[260px] flex items-center justify-center text-center px-4">
+        <p class="text-xs text-[#9cb8ad]">${esc(t('right.empty_corr'))}</p>
+      </div>`;
+  } else if (!corrs.length) {
+    panelCorr.innerHTML = `<p class="text-xs text-[#9cb8ad] text-center mt-10">${esc(t('right.no_corr_needed'))}</p>`;
+  } else {
+    panelCorr.innerHTML = corrs.map(c => `
+      <div class="forest-card p-3 rounded-xl text-xs">
+        <div class="flex items-center justify-between text-[#9cb8ad] mb-1.5 gap-2">
+          ${c.timestamp_sec !== null && c.timestamp_sec !== undefined
+            ? `<button type="button" onclick="seekTo(${Number(c.timestamp_sec)})" title="${esc(t('corr.listen_tooltip'))}" class="font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2 py-0.5 rounded hover:bg-emerald-500/30 shrink-0 transition">▶ ${esc(t('corr.timestamp_prefix'))} ${fmtPad(c.timestamp_sec)}</button>`
+            : `<span>${esc(t('corr.timestamp_prefix'))} --:--</span>`}
+          <span class="text-[11px] text-right">${esc(c.reason || '')}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="line-through bg-rose-500/15 text-rose-300 border border-rose-400/25 px-2 py-0.5 rounded">${esc(c.original)}</span>
+          <span class="text-[#9cb8ad]">→</span>
+          <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-semibold px-2 py-0.5 rounded">${esc(c.corrected)}</span>
+        </div>
       </div>
-      <div>
-        <span class="line-through bg-red-50 text-red-700 px-1.5 py-0.5 rounded">${esc(c.original)}</span>
-        <span class="mx-1 text-slate-400">→</span>
-        <span class="bg-emerald-50 text-emerald-700 font-semibold px-1.5 py-0.5 rounded">${esc(c.corrected)}</span>
-      </div>
-    </div>
-  `).join('') : '<p class="text-xs text-slate-400">Không có lỗi nào cần sửa.</p>';
+    `).join('');
+  }
 }
 
+function setLanguage(lang) {
+  if (!UI_I18N[lang]) return;
+  currentLang = lang;
+  safeSaveLang(lang);
+  document.documentElement.lang = lang;
+  document.title = t('app.page_title');
+
+  document.querySelectorAll('[data-lang-btn]').forEach(btn => {
+    const active = btn.getAttribute('data-lang-btn') === lang;
+    btn.className = active
+      ? 'lang-btn px-2.5 py-1 rounded-md font-semibold pill-active transition'
+      : 'lang-btn px-2.5 py-1 rounded-md font-medium text-[#9cb8ad] hover:text-emerald-200 transition';
+  });
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
+  });
+
+  document.getElementById('selectedFileLabel').textContent = selectedFileName || t('upload.no_file');
+  renderStatusBox();
+  renderMetaBox();
+  renderTranscript();
+  renderRightPanels();
+}
+
+function handleSelectedFile(file) {
+  if (!file) return;
+  selectedFileName = file.name;
+  document.getElementById('selectedFileLabel').textContent = selectedFileName;
+  if (loadedAudioBlobUrl) URL.revokeObjectURL(loadedAudioBlobUrl);
+  loadedAudioBlobUrl = URL.createObjectURL(file);
+  const p = document.getElementById('player');
+  p.src = loadedAudioBlobUrl;
+  p.playbackRate = SPEED_STEPS[speedIdx];
+  extractWaveformPeaks(file);
+}
 
 async function startASR() {
   const file = document.getElementById('audioFile').files[0];
-  if (!file) return alert('Bạn hãy chọn file bài giảng trước.');
-  document.getElementById('player').src = URL.createObjectURL(file);
+  if (!file) {
+    setStatusI18n('status.select_file_first');
+    return;
+  }
+  if (!loadedAudioBlobUrl) handleSelectedFile(file);
 
   const btn = document.getElementById('btnStart');
   btn.disabled = true;
   const t0 = Date.now();
-  const timer = setInterval(() => setStatus(`Đang nhận diện bằng Breeze ASR 25... (${fmt((Date.now()-t0)/1000)})`), 1000);
+  setStatusI18n('status.asr_running', { elapsed: '00:00' });
+  const timer = setInterval(() => {
+    setStatusI18n('status.asr_running', { elapsed: fmtPad((Date.now() - t0) / 1000) });
+  }, 1000);
 
   try {
     const fd = new FormData();
     fd.append('file', file);
     const res = await fetch('/transcribe', { method: 'POST', body: fd });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || 'Lỗi nhận diện');
+    if (!res.ok) throw new Error(data.detail || 'ASR failed');
     asrData = data;
     aiData = null;
-    currentLayer = 1;
-    renderTranscript();
+    metaMode = 'live';
+    switchLayer(1);
     renderRightPanels();
-    document.getElementById('metaBox').innerHTML = `<div><b>File:</b> ${esc(data.file_name)}</div><div><b>Thời lượng:</b> ${fmt(data.timing?.audio_duration_seconds)}</div>`;
-    setStatus('Nhận diện xong! Bấm "2. Chuẩn hóa & Giải thích AI" để thêm dấu câu và trích xuất thuật ngữ.');
+    renderMetaBox();
+    setStatusI18n('status.asr_done');
   } catch (e) {
-    setStatus('Lỗi: ' + e.message);
+    setStatusI18n('status.error_prefix', null, e.message);
   } finally {
     clearInterval(timer);
     btn.disabled = false;
@@ -296,40 +924,55 @@ async function startASR() {
 }
 
 async function runAI() {
-  if (!asrData || !asrData.segments) return alert('Cần có kết quả nhận diện trước.');
+  if (!asrData || !asrData.segments) {
+    setStatusI18n('status.need_asr_first');
+    return;
+  }
   const btn = document.getElementById('btnEnhance');
   btn.disabled = true;
-  setStatus('Gemini đang thêm dấu câu, sửa lỗi đồng âm và giải thích thuật ngữ...');
+  setStatusI18n('status.ai_running');
   try {
-    const kw = document.getElementById('extraKw').value.split(',').map(s => s.trim()).filter(Boolean);
+    const kw = document.getElementById('extraKw').value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean);
     const res = await fetch('/enhance', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ segments: asrData.segments, extra_keywords: kw })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || 'Lỗi gọi AI');
+    if (!res.ok) throw new Error(data.detail || 'AI post-process failed');
     aiData = data;
     switchLayer(2);
     renderRightPanels();
-    setStatus(`Hoàn tất trong ${data.processing_seconds}s: đã sửa ${data.corrections.length} lỗi, trích xuất ${data.terms.length} thuật ngữ.`);
+    setStatusI18n('status.ai_done', {
+      sec: data.processing_seconds,
+      corrs: data.corrections.length,
+      terms: data.terms.length
+    });
   } catch (e) {
-    setStatus('Lỗi AI: ' + e.message);
+    setStatusI18n('status.error_prefix', null, e.message);
   } finally {
     btn.disabled = false;
   }
 }
 
 async function loadDemo() {
-  const res = await fetch('/demo-sample');
-  if (!res.ok) return alert('Chưa có file dữ liệu mẫu.');
-  const data = await res.json();
-  asrData = data;
-  aiData = data.enhanced_demo;
-  switchLayer(2);
-  renderRightPanels();
-  document.getElementById('metaBox').innerHTML = `<div><b>Bài mẫu:</b> ${esc(data.file_name)}</div><div><b>Model:</b> ${esc(data.model)}</div>`;
-  setStatus('Đã nạp bài giảng mẫu Power BI (25 đoạn đầu) để xem trước giao diện.');
+  try {
+    const res = await fetch('/demo-sample');
+    if (!res.ok) {
+      setStatusI18n('status.no_demo');
+      return;
+    }
+    const data = await res.json();
+    asrData = data;
+    aiData = data.enhanced_demo;
+    metaMode = 'demo';
+    switchLayer(2);
+    renderRightPanels();
+    renderMetaBox();
+    setStatusI18n('status.demo_loaded');
+  } catch (e) {
+    setStatusI18n('status.error_prefix', null, e.message);
+  }
 }
 
 function saveBlob(text, name, type) {
@@ -342,11 +985,15 @@ function saveBlob(text, name, type) {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
 function downloadTXT() {
-  const txt = (currentLayer === 2 && aiData) ? aiData.layer2_clean_text : (asrData?.transcript?.traditional_chinese || aiData?.layer1_raw_text || '');
-  if (!txt) return alert('Chưa có dữ liệu.');
+  const txt = (currentLayer === 2 && aiData)
+    ? aiData.layer2_clean_text
+    : (asrData?.transcript?.traditional_chinese || aiData?.layer1_raw_text || '');
+  if (!txt) return setStatusI18n('status.no_data_export');
   saveBlob(txt, 'StudyMate_transcript.txt', 'text/plain;charset=utf-8');
 }
+
 function downloadSRT() {
   if (currentLayer === 2 && aiData && Array.isArray(aiData.segments) && aiData.segments.length) {
     const lines = [];
@@ -360,12 +1007,68 @@ function downloadSRT() {
   if (asrData?.subtitles_srt) {
     return saveBlob('\uFEFF' + asrData.subtitles_srt, 'StudyMate_subtitles.srt', 'text/plain;charset=utf-8');
   }
-  return alert('Chưa có phụ đề.');
+  return setStatusI18n('status.no_srt_export');
 }
+
 function downloadJSON() {
-  if (!asrData) return alert('Chưa có dữ liệu.');
+  if (!asrData) return setStatusI18n('status.no_data_export');
   saveBlob(JSON.stringify({ asr: asrData, enhanced: aiData }, null, 2), 'StudyMate_full.json', 'application/json;charset=utf-8');
 }
+
+// Wire file input, drag-and-drop & audio player events
+(function initStudyMate() {
+  const fileInput = document.getElementById('audioFile');
+  const dropZone = document.getElementById('dropZone');
+  const player = document.getElementById('player');
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files[0]) handleSelectedFile(fileInput.files[0]);
+  });
+
+  ['dragenter', 'dragover'].forEach(evtName => {
+    dropZone.addEventListener(evtName, e => {
+      e.preventDefault();
+      dropZone.classList.add('border-emerald-400', 'bg-emerald-900/30');
+    });
+  });
+  ['dragleave', 'drop'].forEach(evtName => {
+    dropZone.addEventListener(evtName, e => {
+      e.preventDefault();
+      dropZone.classList.remove('border-emerald-400', 'bg-emerald-900/30');
+    });
+  });
+  dropZone.addEventListener('drop', e => {
+    const dt = e.dataTransfer;
+    if (dt && dt.files && dt.files[0]) {
+      fileInput.files = dt.files;
+      handleSelectedFile(dt.files[0]);
+    }
+  });
+
+  player.addEventListener('play', () => {
+    document.getElementById('iconPlay').classList.add('hidden');
+    document.getElementById('iconPause').classList.remove('hidden');
+  });
+  player.addEventListener('pause', () => {
+    document.getElementById('iconPlay').classList.remove('hidden');
+    document.getElementById('iconPause').classList.add('hidden');
+  });
+  player.addEventListener('ended', () => {
+    document.getElementById('iconPlay').classList.remove('hidden');
+    document.getElementById('iconPause').classList.add('hidden');
+  });
+  player.addEventListener('loadedmetadata', () => {
+    document.getElementById('timeDisplay').textContent = `0:00 / ${fmt(player.duration)}`;
+  });
+  player.addEventListener('timeupdate', () => {
+    const dur = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : 0;
+    document.getElementById('timeDisplay').textContent = `${fmt(player.currentTime)} / ${fmt(dur)}`;
+    renderWaveform(dur > 0 ? player.currentTime / dur : 0);
+  });
+
+  renderWaveform(0);
+  setLanguage(safeGetLang());
+})();
 </script>
 </body>
 </html>

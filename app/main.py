@@ -11,6 +11,7 @@ import time
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 # ==================================================
 # 1. Fix CUDA DLL path for Windows
@@ -109,18 +110,29 @@ app = FastAPI(
 # StudyMate Web Interface
 # ==================================================
 
-@app.get("/ui", include_in_schema=False)
-def user_interface():
+STATIC_DIR = ROOT / "app" / "static"
+if STATIC_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-    html_file = ROOT / "app" / "static" / "index.html"
 
+def _serve_study_interface() -> FileResponse:
+    html_file = STATIC_DIR / "index.html"
     if not html_file.exists():
         raise HTTPException(
             status_code=404,
-            detail="StudyMate interface not found."
+            detail="StudyMate interface not found.",
         )
-
     return FileResponse(html_file)
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return _serve_study_interface()
+
+
+@app.get("/ui", include_in_schema=False)
+def user_interface():
+    return _serve_study_interface()
 
 
 # ==================================================
@@ -149,15 +161,6 @@ def format_srt_time(seconds):
 # ==================================================
 # 6. Health check
 # ==================================================
-
-@app.get("/")
-def home():
-    return {
-        "application": "StudyMate ASR API",
-        "status": "running",
-        "model": "Breeze ASR 25",
-    }
-
 
 @app.get("/health")
 def health():
