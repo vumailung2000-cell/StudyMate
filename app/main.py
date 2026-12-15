@@ -35,47 +35,33 @@ except Exception as exc:
 
 
 # ==================================================
-# 2. Import ASR libraries
+# 2. Import shared project configuration
 # ==================================================
 
+from app.config import (
+    ROOT,
+    MODEL_DIR,
+    MAX_FILE_SIZE,
+    ALLOWED_EXTENSIONS,
+    DEFAULT_HOTWORDS,
+    ASR_DEVICE,
+    ASR_COMPUTE_TYPE,
+    ASR_LANGUAGE,
+    ASR_TASK,
+    ASR_BEAM_SIZE,
+    ASR_VAD_FILTER,
+    ASR_CONDITION_ON_PREVIOUS_TEXT,
+    OPENCC_CONFIG,
+)
+
+# Import GPU-dependent libraries only after the Windows DLL path is configured.
 from faster_whisper import WhisperModel
 from opencc import OpenCC
 
 
-# ==================================================
-# 3. Project configuration
-# ==================================================
-
-ROOT = Path(__file__).resolve().parent.parent
-
-MODEL_DIR = (
-    ROOT
-    / "models"
-    / "breeze-asr-25-ct2"
-    / "int8_float16"
-)
-
-MAX_FILE_SIZE = 200 * 1024 * 1024  # 200 MB
-
-ALLOWED_EXTENSIONS = {
-    ".mp3",
-    ".wav",
-    ".m4a",
-    ".mp4",
-    ".webm",
-    ".flac",
-    ".ogg",
-    ".aac",
-}
-
-DEFAULT_HOTWORDS = (
-    "Power BI Excel Dashboard 資料表 關聯 直條圖 橫條圖 折線圖 "
-    "圓形圖 樹狀圖 圖例 加總 量值 篩選器 儀表板 視覺化 銷售總額"
-)
-
 asr_model = None
 asr_lock = Lock()
-converter = OpenCC("s2tw")
+converter = OpenCC(OPENCC_CONFIG)
 
 
 # ==================================================
@@ -86,7 +72,10 @@ converter = OpenCC("s2tw")
 async def lifespan(app: FastAPI):
     global asr_model
 
-    print("\nLoading Breeze ASR 25 (int8)...")
+    print(
+        f"\nLoading Breeze ASR 25 "
+        f"(device={ASR_DEVICE}, compute_type={ASR_COMPUTE_TYPE})..."
+    )
 
     if not MODEL_DIR.exists():
         raise RuntimeError(
@@ -95,8 +84,8 @@ async def lifespan(app: FastAPI):
 
     asr_model = WhisperModel(
         str(MODEL_DIR),
-        device="cuda",
-        compute_type="int8",
+        device=ASR_DEVICE,
+        compute_type=ASR_COMPUTE_TYPE,
     )
 
     print("Breeze ASR 25 is ready.")
@@ -176,7 +165,12 @@ def health():
         "status": "healthy" if asr_model is not None else "loading",
         "model_loaded": asr_model is not None,
         "model": "Breeze ASR 25",
-        "device": "cuda",
+        "device": ASR_DEVICE,
+        "compute_type": ASR_COMPUTE_TYPE,
+        "language": ASR_LANGUAGE,
+        "beam_size": ASR_BEAM_SIZE,
+        "vad_filter": ASR_VAD_FILTER,
+        "opencc_config": OPENCC_CONFIG,
     }
 
 
@@ -305,12 +299,12 @@ def transcribe(file: UploadFile = File(...)):
 
                 segments_generator, info = asr_model.transcribe(
                     str(wav_path),
-                    language="zh",
-                    task="transcribe",
-                    beam_size=5,
-                    vad_filter=True,
-                    hotwords=DEFAULT_HOTWORDS,
-                    condition_on_previous_text=False,
+                    language=ASR_LANGUAGE,
+                    task=ASR_TASK,
+                    beam_size=ASR_BEAM_SIZE,
+                    vad_filter=ASR_VAD_FILTER,
+                    hotwords=DEFAULT_HOTWORDS or None,
+                    condition_on_previous_text=ASR_CONDITION_ON_PREVIOUS_TEXT,
                 )
 
                 segments = list(segments_generator)
