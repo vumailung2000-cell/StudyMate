@@ -1,0 +1,28 @@
+# Moi truong ao & cache Python
+.venv/
+.venv_qwen/
+__pycache__/
+*.py[cod]
+*.bak
+
+# Khoa bi mat (TUYET DOI KHONG DAY LEN GITHUB)
+.env
+
+# Model AI & file am thanh/video dung luong lon
+models/
+audio/
+*.mp3
+*.wav
+*.mp4
+*.m4a
+*.flac
+*.ogg
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+
+# File he thong Windows
+Thumbs.db
+desktop.ini

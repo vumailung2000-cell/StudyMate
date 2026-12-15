@@ -1,0 +1,26 @@
+ASR CER COMPARISON
+==================
+
+Reference file: reference_powerbi.txt
+Reference characters: 160
+
+Model: Breeze ASR 25
+CER: 88.75%
+Edit distance: 142
+Substitutions: 101
+Deletions: 41
+Insertions: 0
+
+Model: SenseVoice
+CER: 92.50%
+Edit distance: 148
+Substitutions: 105
+Deletions: 43
+Insertions: 0
+
+Model: Paraformer
+CER: 93.12%
+Edit distance: 149
+Substitutions: 125
+Deletions: 21
+Insertions: 3

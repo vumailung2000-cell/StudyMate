@@ -1,0 +1,4 @@
+﻿Model,ReferenceCharacters,HypothesisCharacters,Substitutions,Deletions,Insertions,EditDistance,CER,CER_Percent
+Breeze ASR 25,160,119,101,41,0,142,0.8875,88.75
+SenseVoice,160,117,105,43,0,148,0.925,92.5
+Paraformer,160,142,125,21,3,149,0.93125,93.125

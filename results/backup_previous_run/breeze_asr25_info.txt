@@ -1,0 +1,15 @@
+
+Model: MediaTek-Research/Breeze-ASR-25
+CTranslate2 repository: shdennlin/breeze-asr-25-ct2
+Quantization folder: int8_float16
+
+GPU: NVIDIA GeForce GTX 1650
+Compute capability: (7, 5)
+
+Detected language: zh
+Language probability: 1.0000
+
+Model loading time: 2.66 seconds
+Transcription time: 6.60 seconds
+
+Audio: D:\LVTN_ThS\StudyMate\audio\powerbi_test.wav

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyMate - Lecture Assistant</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 30px 16px; background: #f4f6fa; color: #253047; font-family: Arial, sans-serif; }
+        .container { max-width: 950px; margin: auto; }
+        header { margin-bottom: 25px; }
+        h1 { margin-bottom: 8px; color: #244b85; }
+        .subtitle { color: #667085; }
+        .card { background: white; padding: 24px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); }
+        .upload-area { border: 2px dashed #9bb4d8; border-radius: 10px; padding: 25px; text-align: center; background: #f8fbff; }
+        input[type="file"] { max-width: 100%; margin: 15px 0; }
+        button { padding: 11px 18px; border: none; border-radius: 7px; cursor: pointer; background: #2864b4; color: white; font-size: 14px; margin: 5px 5px 5px 0; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .secondary { background: #e8eef7; color: #244b85; }
+        .status { display: none; padding: 15px; margin-top: 18px; border-radius: 8px; background: #eef5ff; color: #244b85; }
+        .spinner { display: inline-block; width: 17px; height: 17px; border: 3px solid #cbd8ec; border-top-color: #2864b4; border-radius: 50%; animation: spin 1s linear infinite; vertical-align: middle; margin-right: 8px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .hidden { display: none; }
+        .meta { color: #667085; font-size: 14px; line-height: 1.8; }
+        #transcript { white-space: pre-wrap; line-height: 2; font-size: 16px; padding: 16px; background: #fafbfc; border: 1px solid #e6eaf0; border-radius: 8px; min-height: 150px; max-height: 450px; overflow-y: auto; }
+        #cleanTranscript { white-space: pre-wrap; line-height: 2; font-size: 16px; padding: 16px; background: #f6fff8; border: 1px solid #ccebd4; border-radius: 8px; max-height: 450px; overflow-y: auto; }
+        .ai-box { margin-top: 18px; padding: 16px; background: #f8fbff; border: 1px solid #d5e3f7; border-radius: 8px; }
+        .term-card { padding: 12px; margin-bottom: 10px; border: 1px solid #e6eaf0; border-radius: 8px; background: #fff; line-height: 1.6; }
+        .segment { padding: 10px; border-bottom: 1px solid #e6eaf0; line-height: 1.8; }
+        .segment-time { color: #2864b4; font-size: 12px; display: block; }
+        details { margin-top: 15px; }
+        footer { text-align: center; color: #98a2b3; font-size: 12px; margin-top: 30px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>StudyMate</h1>
+        <div class="subtitle">中文專業課程學習輔助系統</div>
+        <p>Hệ thống hỗ trợ học tập các môn chuyên ngành bằng tiếng Trung.</p>
+    </header>
+
+    <section class="card">
+        <h2>1. Tải file bài giảng</h2>
+        <div class="upload-area">
+            <p>Chọn file âm thanh hoặc video bài giảng</p>
+            <input type="file" id="audioFile" accept=".mp3,.wav,.m4a,.mp4,.webm,.flac,.ogg,.aac">
+            <br>
+            <button id="startButton" onclick="startTranscription()">Bắt đầu nhận diện</button>
+        </div>
+        <div id="status" class="status">
+            <span class="spinner"></span>
+            <span id="statusText">Đang xử lý...</span>
+            <p id="elapsedTime"></p>
+        </div>
+    </section>
+
+    <section id="resultSection" class="card hidden">
+        <h2>2. Kết quả nhận diện</h2>
+        <div id="metadata" class="meta"></div>
+
+        <div style="margin-top:15px">
+            <button onclick="downloadText()">Tải văn bản TXT</button>
+            <button onclick="downloadSRT()">Tải phụ đề SRT</button>
+            <button class="secondary" onclick="downloadJSON()">Tải JSON</button>
+            <button class="secondary" onclick="copyText()">Sao chép văn bản</button>
+        </div>
+
+        <div class="ai-box">
+            <strong>3. AI StudyMate: Chuẩn hóa dấu câu &amp; Trích xuất thuật ngữ</strong>
+            <p style="font-size:13px; color:#667085; margin:6px 0;">
+                Tùy chọn: Dán thêm thuật ngữ từ slide bài giảng (cách nhau bằng dấu phẩy):
+            </p>
+            <input type="text" id="extraKeywords" placeholder="VD: DAX, Power Query, KPI, 樞紐分析表"
+                   style="width:100%; padding:8px; border:1px solid #cbd8ec; border-radius:6px; margin-bottom:8px;">
+            <button id="enhanceButton" onclick="runEnhancement()">Chuẩn hóa dấu câu &amp; Giải thích thuật ngữ (AI)</button>
+            <span id="enhanceStatus" style="margin-left:10px; font-size:13px; color:#244b85;"></span>
+        </div>
+
+        <div id="enhancedArea" class="hidden" style="margin-top:20px;">
+            <h3>Văn bản đã chuẩn hóa (Lớp 2 - có dấu câu &amp; sửa lỗi thuật ngữ)</h3>
+            <div id="cleanTranscript"></div>
+
+            <h3>Thuật ngữ chuyên ngành (Lớp 3)</h3>
+            <div id="termsList"></div>
+
+            <details>
+                <summary>Nhật ký các lỗi ASR đã được AI sửa (để đối chiếu)</summary>
+                <div id="correctionsList"></div>
+            </details>
+        </div>
+
+        <h3>Văn bản nhận diện gốc (Lớp 1 - Tiếng Trung phồn thể)</h3>
+        <div id="transcript"></div>
+
+        <details>
+            <summary>Xem các đoạn nhận diện và mốc thời gian</summary>
+            <div id="segments"></div>
+        </details>
+    </section>
+
+    <footer>StudyMate - Breeze ASR 25 + Gemini Post-Processing</footer>
+</div>
+
+<script>
+let resultData = null;
+let timerInterval = null;
+let startTime = null;
+const fileInput = document.getElementById("audioFile");
+const startButton = document.getElementById("startButton");
+const statusBox = document.getElementById("status");
+
+function showStatus(message) {
+    statusBox.style.display = "block";
+    document.getElementById("statusText").textContent = message;
+}
+
+function formatTime(seconds) {
+    const s = Number(seconds) || 0;
+    const min = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+
+async function startTranscription() {
+    const file = fileInput.files[0];
+    if (!file) {
+        alert("Bạn chưa chọn file.");
+        return;
+    }
+
+    resultData = null;
+    document.getElementById("resultSection").classList.add("hidden");
+    document.getElementById("enhancedArea").classList.add("hidden");
+    document.getElementById("enhanceStatus").textContent = "";
+    statusBox.querySelector(".spinner").classList.remove("hidden");
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    startButton.disabled = true;
+    startButton.textContent = "Đang xử lý...";
+    document.getElementById("elapsedTime").textContent = "";
+    startTime = Date.now();
+    showStatus("Đang tải file và chuẩn bị nhận diện...");
+
+    timerInterval = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        document.getElementById("elapsedTime").textContent = `Thời gian đã chờ: ${formatTime(elapsed)}`;
+    }, 1000);
+
+    try {
+        showStatus("Breeze ASR 25 đang nhận diện giọng nói...");
+        const response = await fetch("/transcribe", { method: "POST", body: formData });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "API xử lý thất bại.");
+
+        resultData = data;
+        displayResults(data);
+        showStatus("Nhận diện hoàn tất!");
+        statusBox.querySelector(".spinner").classList.add("hidden");
+    } catch (error) {
+        showStatus("Có lỗi xảy ra: " + error.message);
+        statusBox.querySelector(".spinner").classList.add("hidden");
+        console.error(error);
+    } finally {
+        clearInterval(timerInterval);
+        startButton.disabled = false;
+        startButton.textContent = "Bắt đầu nhận diện";
+    }
+}
+
+function displayResults(data) {
+    document.getElementById("resultSection").classList.remove("hidden");
+    const timing = data.timing || {};
+    document.getElementById("metadata").textContent =
+        `Tên file: ${data.file_name} | Mô hình: ${data.model} | ` +
+        `Ngôn ngữ: ${data.language.code} | Thời lượng: ${formatTime(timing.audio_duration_seconds)} | ` +
+        `Thời gian nhận diện: ${formatTime(timing.recognition_seconds)}`;
+
+    document.getElementById("transcript").textContent = data.transcript.traditional_chinese || "";
+
+    const segmentsContainer = document.getElementById("segments");
+    segmentsContainer.replaceChildren();
+    (data.segments || []).forEach(segment => {
+        const item = document.createElement("div");
+        item.className = "segment";
+        const time = document.createElement("span");
+        time.className = "segment-time";
+        time.textContent = `${formatTime(segment.start)} - ${formatTime(segment.end)}`;
+        const text = document.createElement("div");
+        text.textContent = segment.text;
+        item.append(time, text);
+        segmentsContainer.appendChild(item);
+    });
+}
+
+async function runEnhancement() {
+    if (!resultData || !resultData.segments) {
+        alert("Bạn cần nhận diện bài giảng trước.");
+        return;
+    }
+    const btn = document.getElementById("enhanceButton");
+    const st = document.getElementById("enhanceStatus");
+    const kwRaw = document.getElementById("extraKeywords").value;
+    const extraKeywords = kwRaw ? kwRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
+
+    btn.disabled = true;
+    st.textContent = "Đang chuẩn hóa & trích xuất thuật ngữ bằng AI...";
+
+    try {
+        const res = await fetch("/enhance", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ segments: resultData.segments, extra_keywords: extraKeywords })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Lỗi gọi AI hậu kỳ.");
+
+        document.getElementById("enhancedArea").classList.remove("hidden");
+        document.getElementById("cleanTranscript").textContent = data.layer2_clean_text || "";
+
+        const termsBox = document.getElementById("termsList");
+        termsBox.replaceChildren();
+        (data.terms || []).forEach(t => {
+            const card = document.createElement("div");
+            card.className = "term-card";
+
+            const title = document.createElement("div");
+            const zh = document.createElement("strong");
+            zh.style.cssText = "color:#244b85; font-size:16px;";
+            zh.textContent = t.term_zh || "";
+            const sub = document.createElement("span");
+            sub.style.color = "#667085";
+            sub.textContent = ` (${t.pinyin || ""}${t.term_en ? " | " + t.term_en : ""})`;
+            title.append(zh, sub);
+
+            const meaning = document.createElement("div");
+            meaning.style.marginTop = "4px";
+            const mLabel = document.createElement("b");
+            mLabel.textContent = "Nghĩa: ";
+            meaning.append(mLabel, document.createTextNode(t.meaning_vi || ""));
+
+            const exp = document.createElement("div");
+            exp.style.cssText = "margin-top:4px; color:#344054;";
+            exp.textContent = t.explanation_vi || "";
+
+            card.append(title, meaning, exp);
+            const tsText = (t.timestamps || []).map(sec => formatTime(sec)).join(", ");
+            if (tsText) {
+                const tsDiv = document.createElement("div");
+                tsDiv.style.cssText = "margin-top:4px; font-size:12px; color:#2864b4;";
+                tsDiv.textContent = `Xuất hiện lúc: ${tsText}`;
+                card.appendChild(tsDiv);
+            }
+            termsBox.appendChild(card);
+        });
+
+        const corrBox = document.getElementById("correctionsList");
+        corrBox.replaceChildren();
+        (data.corrections || []).forEach(c => {
+            const row = document.createElement("div");
+            row.className = "segment";
+            const ts = c.timestamp_sec != null ? `[${formatTime(c.timestamp_sec)}] ` : "";
+            row.textContent = `${ts}${c.original}  →  ${c.corrected}  (${c.reason})`;
+            corrBox.appendChild(row);
+        });
+
+        st.textContent = `Hoàn tất trong ${data.processing_seconds}s (${data.corrections.length} lỗi đã sửa, ${data.terms.length} thuật ngữ).`;
+    } catch (err) {
+        st.textContent = "Lỗi: " + err.message;
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function downloadFile(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+function downloadText() {
+    if (!resultData) return;
+    downloadFile(resultData.transcript.traditional_chinese, "StudyMate_transcript.txt", "text/plain;charset=utf-8");
+}
+function downloadSRT() {
+    if (!resultData) return;
+    downloadFile("\uFEFF" + resultData.subtitles_srt, "StudyMate_subtitles.srt", "text/plain;charset=utf-8");
+}
+function downloadJSON() {
+    if (!resultData) return;
+    downloadFile(JSON.stringify(resultData, null, 2), "StudyMate_result.json", "application/json;charset=utf-8");
+}
+async function copyText() {
+    if (!resultData) return;
+    try {
+        await navigator.clipboard.writeText(resultData.transcript.traditional_chinese);
+        alert("Đã sao chép văn bản.");
+    } catch {
+        alert("Không thể sao chép tự động. Bạn hãy chọn và sao chép văn bản.");
+    }
+}
+</script>
+</body>
+</html>
