@@ -718,7 +718,7 @@ def enhance_lecture(req: EnhanceRequest):
                 "file_name": req.file_name or "lecture.wav",
                 "segments": req.segments,
                 "timing": {
-                    "audio_duration_seconds": round(float(req.segments[-1].get("end", 0.0)), 2)
+                    "audio_duration_seconds": round(float(req.segments[-1].get("end") or 0.0), 2)
                     if req.segments
                     else 0.0
                 },

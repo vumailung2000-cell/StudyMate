@@ -170,6 +170,8 @@ def build_prompt(
 
     seg_lines = "\n".join(
         f"[{s['id']}] ({s['start']}s-{s['end']}s) {s['text']}"
+        if s.get("start") is not None and s.get("end") is not None
+        else f"[{s['id']}] {s['text']}"
         for s in batch_segments
     )
 
@@ -565,7 +567,11 @@ def add_extracted_term(
     if not verified_sids:
         return False
 
-    times = sorted({float(indexed_segments[sid]["start"]) for sid in verified_sids})
+    times = sorted({
+        float(indexed_segments[sid]["start"])
+        for sid in verified_sids
+        if indexed_segments[sid].get("start") is not None
+    })
 
     pinyin = str((matched or {}).get("pinyin") or term.get("pinyin") or "").strip()
     term_en = str((matched or {}).get("en") or term.get("term_en") or "").strip()
@@ -584,7 +590,7 @@ def add_extracted_term(
             "explanation_vi": explanation_vi,
             "timestamps": times,
             "timestamps_formatted": [_format_timestamp(t) for t in times],
-            "occurrence_count": len(times),
+            "occurrence_count": len(times) or len(verified_sids),
         }
     else:
         existing = term_registry[reg_key]
@@ -595,7 +601,9 @@ def add_extracted_term(
         merged_times = sorted(set(existing["timestamps"]) | set(times))
         existing["timestamps"] = merged_times
         existing["timestamps_formatted"] = [_format_timestamp(t) for t in merged_times]
-        existing["occurrence_count"] = len(merged_times)
+        existing["occurrence_count"] = len(merged_times) or max(
+            int(existing.get("occurrence_count") or 0), len(verified_sids)
+        )
 
         for field, value in [
             ("pinyin", pinyin),
@@ -687,7 +695,12 @@ def enhance_transcript(
     glossary_index = build_glossary_index(glossary_terms)
 
     indexed_segments = [
-        {"id": idx, "start": seg["start"], "end": seg["end"], "text": seg["text"]}
+        {
+            "id": idx,
+            "start": seg.get("start"),
+            "end": seg.get("end"),
+            "text": seg.get("text") or "",
+        }
         for idx, seg in enumerate(segments)
     ]
 

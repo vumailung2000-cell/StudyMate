@@ -155,9 +155,85 @@
     ::-webkit-scrollbar-track { background: rgba(18, 37, 30, 0.5); }
     ::-webkit-scrollbar-thumb { background: rgba(74, 222, 128, 0.25); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(74, 222, 128, 0.45); }
+
+    /* Toast & Modal transitions */
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-item {
+      animation: toastSlideIn 0.22s ease-out forwards;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast-item.toast-leaving {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+    }
+
+    /* 3D Interactive Flip Flashcards */
+    .fc-scene {
+      perspective: 1100px;
+    }
+    .fc-card {
+      display: grid;
+      width: 100%;
+      min-height: 156px;
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .fc-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .fc-face {
+      grid-area: 1 / 1;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .fc-face-back {
+      transform: rotateY(180deg);
+    }
+    .fc-mastered {
+      border-color: rgba(74, 222, 128, 0.85) !important;
+      box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.35), 0 0 18px rgba(52, 211, 153, 0.25) !important;
+    }
+
+    /* Emerald Skeleton Shimmer */
+    @keyframes emeraldShimmer {
+      0% { background-position: -220% 0; }
+      100% { background-position: 220% 0; }
+    }
+    .emerald-shimmer {
+      background: linear-gradient(
+        90deg,
+        rgba(31, 60, 50, 0.55) 25%,
+        rgba(74, 222, 128, 0.16) 50%,
+        rgba(31, 60, 50, 0.55) 75%
+      );
+      background-size: 220% 100%;
+      animation: emeraldShimmer 1.35s ease-in-out infinite;
+    }
+    .kbd-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #a7f3d0;
+      background: rgba(16, 40, 31, 0.95);
+      border: 1px solid rgba(74, 222, 128, 0.38);
+      box-shadow: inset 0 -1px 0 rgba(74, 222, 128, 0.2);
+    }
   </style>
 </head>
-<body class="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden select-none">
+<body class="min-h-screen lg:h-screen flex flex-col overflow-x-hidden lg:overflow-hidden select-none">
 
   <!-- Header -->
   <header class="bg-[#142922]/95 border-b border-emerald-400/15 px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
@@ -179,15 +255,24 @@
       </div>
     </div>
 
-    <!-- Right Toolbar: 3-Language Switcher + Export Buttons -->
+    <!-- Right Toolbar: Focus Mode + Shortcuts + 3-Language Switcher + Export Buttons -->
     <div class="flex flex-wrap items-center gap-2.5">
+      <button id="btnToggleSidebar" type="button" onclick="toggleSidebarFocus()" class="btn-forest px-2.5 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5" aria-pressed="false">
+        <svg class="w-3.5 h-3.5 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M9 4v16"/></svg>
+        <span id="btnToggleSidebarLabel" data-i18n="header.focus_hide">Thu gọn cột trái</span>
+      </button>
+
+      <button id="btnShortcutsHelp" type="button" onclick="openShortcutsModal()" title="?" aria-label="?" class="btn-forest w-7 h-7 text-xs font-extrabold rounded-lg inline-flex items-center justify-center text-emerald-300">
+        ?
+      </button>
+
       <div class="inline-flex items-center rounded-lg bg-[#12241e] border border-emerald-400/25 p-0.5 text-xs" role="group" aria-label="Language Switcher">
         <button type="button" data-lang-btn="vi" onclick="setLanguage('vi')" class="lang-btn px-2.5 py-1 rounded-md font-semibold transition">Tiếng Việt</button>
         <button type="button" data-lang-btn="en" onclick="setLanguage('en')" class="lang-btn px-2.5 py-1 rounded-md font-semibold transition">English</button>
         <button type="button" data-lang-btn="zh-TW" onclick="setLanguage('zh-TW')" class="lang-btn px-2.5 py-1 rounded-md font-semibold transition">繁體中文</button>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick="openDrawer('lectures')" class="btn-forest px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 border-emerald-400/40">
           <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
           <span data-i18n="drawer.open_btn">Lịch sử &amp; Sổ tay</span>
@@ -204,6 +289,10 @@
           <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
           <span data-i18n="export.json">Tải JSON</span>
         </button>
+        <button type="button" onclick="downloadMarkdown()" class="btn-forest px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 border-emerald-400/35">
+          <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span data-i18n="export.md">Tải MD</span>
+        </button>
       </div>
     </div>
   </header>
@@ -212,39 +301,81 @@
   <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:overflow-hidden">
 
     <!-- Left Column: Upload & AI Controls -->
-    <aside class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-emerald-400/15 p-4 flex flex-col gap-3.5 lg:overflow-y-auto bg-[#152b23]/70">
+    <aside id="leftSidebar" class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-emerald-400/15 p-4 flex flex-col gap-3.5 lg:overflow-y-auto bg-[#152b23]/70">
 
-      <!-- Upload Card -->
-      <div class="forest-card rounded-2xl p-3.5">
-        <p class="text-xs font-semibold text-emerald-50 text-center mb-2.5" data-i18n="upload.card_title">Tải lên Audio / Video bài giảng</p>
-
-        <div id="dropZone" class="rounded-xl border border-dashed border-emerald-400/35 bg-[#162d25]/90 px-3 py-4 text-center transition hover:border-emerald-400/65">
-          <input type="file" id="audioFile" accept=".mp3,.wav,.m4a,.mp4,.webm,.flac,.ogg,.aac" class="hidden" />
-
-          <!-- Cloud Upload + Gecko Footprint Icon -->
-          <div class="relative w-14 h-11 mx-auto mb-2 flex items-center justify-center">
-            <svg class="w-12 h-12 text-emerald-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.45)]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-            </svg>
-            <svg class="w-4 h-4 text-emerald-300/80 absolute -top-0.5 -right-1 rotate-12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="6" cy="7" r="2"/><circle cx="12" cy="4.5" r="2"/><circle cx="18" cy="7" r="2"/>
-              <path d="M8.5 13.5c0-2.2 1.6-3.8 3.5-3.8s3.5 1.6 3.5 3.8c0 2.5-1.8 4.5-3.5 4.5s-3.5-2-3.5-4.5z"/>
-            </svg>
-          </div>
-
-          <button type="button" onclick="document.getElementById('audioFile').click()" class="px-4 py-1.5 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white text-xs font-semibold border border-emerald-300/40 shadow-sm transition" data-i18n="upload.choose_btn">
-            Chọn tệp
-          </button>
-
-          <p id="selectedFileLabel" class="text-[11px] text-[#8aa89c] mt-2 truncate px-1"></p>
-        </div>
+      <!-- Input Mode Switcher: Audio File | Paste Text (0% GPU) -->
+      <div class="grid grid-cols-2 rounded-xl bg-[#12241e] border border-emerald-400/20 p-1 text-xs shrink-0" role="tablist">
+        <button id="inputTabAudio" type="button" role="tab" aria-selected="true" onclick="switchInputMode('audio')" class="px-2.5 py-1.5 rounded-lg font-semibold pill-active transition" data-i18n="input.tab_audio">
+          Tệp âm thanh
+        </button>
+        <button id="inputTabText" type="button" role="tab" aria-selected="false" onclick="switchInputMode('text')" class="px-2.5 py-1.5 rounded-lg font-medium text-[#9cb8ad] hover:text-emerald-200 transition" data-i18n="input.tab_text">
+          Dán văn bản
+        </button>
       </div>
 
-      <!-- Button 1: Run ASR -->
-      <button id="btnStart" type="button" onclick="startASR()" class="btn-neon w-full py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zm7 10a7 7 0 01-14 0M12 18v4m-4 0h8"/></svg>
-        <span data-i18n="action.step1_asr">1. Nhận diện giọng nói</span>
-      </button>
+      <!-- Audio Input Panel (Upload + Live Mic Recorder + ASR) -->
+      <div id="audioInputPanel" class="space-y-3.5">
+        <!-- Upload Card -->
+        <div class="forest-card rounded-2xl p-3.5">
+          <p class="text-xs font-semibold text-emerald-50 text-center mb-2.5" data-i18n="upload.card_title">Tải lên Audio / Video bài giảng</p>
+
+          <div id="dropZone" class="rounded-xl border border-dashed border-emerald-400/35 bg-[#162d25]/90 px-3 py-4 text-center transition hover:border-emerald-400/65">
+            <input type="file" id="audioFile" accept=".mp3,.wav,.m4a,.mp4,.webm,.flac,.ogg,.aac" class="hidden" />
+
+            <!-- Cloud Upload + Gecko Footprint Icon -->
+            <div class="relative w-14 h-11 mx-auto mb-2 flex items-center justify-center">
+              <svg class="w-12 h-12 text-emerald-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.45)]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <svg class="w-4 h-4 text-emerald-300/80 absolute -top-0.5 -right-1 rotate-12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="6" cy="7" r="2"/><circle cx="12" cy="4.5" r="2"/><circle cx="18" cy="7" r="2"/>
+                <path d="M8.5 13.5c0-2.2 1.6-3.8 3.5-3.8s3.5 1.6 3.5 3.8c0 2.5-1.8 4.5-3.5 4.5s-3.5-2-3.5-4.5z"/>
+              </svg>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onclick="document.getElementById('audioFile').click()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white text-xs font-semibold border border-emerald-300/40 shadow-sm transition" data-i18n="upload.choose_btn">
+                Chọn tệp
+              </button>
+              <button id="btnMicRecord" type="button" onclick="toggleMicRecording()" class="btn-forest px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5">
+                <span id="micRecordDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
+                <span id="micRecordBtnLabel" data-i18n="mic.record_btn">Ghi âm micro</span>
+              </button>
+            </div>
+
+            <div id="micRecordStatus" class="hidden mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-mono text-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span data-i18n="mic.recording">Đang ghi âm</span>
+              <span id="micTimerDisplay">00:00</span>
+            </div>
+
+            <p id="selectedFileLabel" class="text-[11px] text-[#8aa89c] mt-2 truncate px-1"></p>
+          </div>
+        </div>
+
+        <!-- Button 1: Run ASR -->
+        <button id="btnStart" type="button" onclick="startASR()" class="btn-neon w-full py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zm7 10a7 7 0 01-14 0M12 18v4m-4 0h8"/></svg>
+          <span data-i18n="action.step1_asr">1. Nhận diện giọng nói</span>
+        </button>
+      </div>
+
+      <!-- Paste Text / Quick Notes Panel (0% GPU — skips ASR) -->
+      <div id="textInputPanel" class="hidden space-y-3">
+        <div class="forest-card rounded-2xl p-3.5 space-y-2">
+          <label for="pasteTextInput" class="block text-xs font-semibold text-emerald-50" data-i18n="input.paste_label">
+            Dán giáo trình / ghi chú tiếng Trung (0% GPU)
+          </label>
+          <textarea id="pasteTextInput" rows="6" data-i18n-placeholder="input.paste_placeholder" placeholder="Dán đoạn bài giảng, giáo trình hoặc phụ đề thô tiếng Trung vào đây..." class="select-text w-full text-xs p-2.5 rounded-xl bg-[#152a22] text-emerald-50 placeholder-[#729386] border border-emerald-400/25 focus:outline-none focus:border-emerald-400/70 resize-y leading-relaxed"></textarea>
+          <p class="text-[10.5px] text-[#8aa89c] leading-snug" data-i18n="input.paste_hint">
+            Bỏ qua bước ASR • Tự tách câu (không bịa mốc thời gian) và chuẩn hóa AI ngay.
+          </p>
+          <button id="btnRunTextEnhance" type="button" onclick="runTextNotesEnhance()" class="btn-neon w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2z"/></svg>
+            <span data-i18n="input.paste_run_btn">Chuẩn hóa &amp; Trích thuật ngữ ngay</span>
+          </button>
+        </div>
+      </div>
 
       <!-- Domain Glossary Selector Card -->
       <div class="forest-card rounded-2xl p-3.5">
@@ -300,7 +431,7 @@
     </aside>
 
     <!-- Center Column: Waveform Player, Layer Switcher & Transcript -->
-    <main class="lg:col-span-5 flex flex-col lg:overflow-hidden bg-[#162c25]">
+    <main id="centerColumn" class="lg:col-span-5 flex flex-col lg:overflow-hidden bg-[#162c25]">
       <div class="px-5 pt-4 pb-3 border-b border-emerald-400/15 space-y-3 shrink-0">
 
         <!-- Custom Waveform Audio Bar -->
@@ -444,6 +575,62 @@
     <div id="drawerGlossaryBody" class="hidden flex-1 overflow-y-auto p-4 space-y-2.5"></div>
   </aside>
 
+  <!-- Custom Dark Emerald Confirm Modal -->
+  <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" onclick="if (event.target === this) resolveConfirmModal(false)" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] select-text">
+    <div class="forest-card w-full max-w-md rounded-2xl p-5 border border-emerald-400/35 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <h3 id="confirmModalTitle" class="text-sm font-bold text-emerald-200" data-i18n="modal.confirm_title">Xác nhận thao tác</h3>
+        <button type="button" onclick="resolveConfirmModal(false)" class="text-[#9cb8ad] hover:text-emerald-200 text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-400/20 transition" aria-label="Close">✕</button>
+      </div>
+      <p id="confirmModalMessage" class="text-xs text-[#d6ebe2] leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="confirmModalCancel" type="button" onclick="resolveConfirmModal(false)" class="btn-forest px-3.5 py-1.5 rounded-xl text-xs font-semibold" data-i18n="modal.confirm_cancel">Hủy</button>
+        <button id="confirmModalOk" type="button" onclick="resolveConfirmModal(true)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-500/85 hover:bg-rose-500 text-white border border-rose-300/40 shadow-md transition" data-i18n="modal.confirm_ok">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Guide Modal -->
+  <div id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle" onclick="if (event.target === this) closeShortcutsModal()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] select-text">
+    <div class="forest-card w-full max-w-md rounded-2xl p-5 border border-emerald-400/35 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between gap-3">
+        <h3 id="shortcutsModalTitle" class="text-sm font-bold text-emerald-200 flex items-center gap-2">
+          <span aria-hidden="true">⌨️</span>
+          <span data-i18n="shortcuts.title">Phím tắt học tập</span>
+        </h3>
+        <button type="button" onclick="closeShortcutsModal()" class="text-[#9cb8ad] hover:text-emerald-200 text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-400/20 transition" aria-label="Close">✕</button>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-3 p-2 rounded-xl bg-[#142922]/85 border border-emerald-400/15">
+          <span class="text-[#d6ebe2]" data-i18n="shortcuts.space">Phát / Tạm dừng bài giảng</span>
+          <span class="kbd-key">Space</span>
+        </div>
+        <div class="flex items-center justify-between gap-3 p-2 rounded-xl bg-[#142922]/85 border border-emerald-400/15">
+          <span class="text-[#d6ebe2]" data-i18n="shortcuts.seek">Tua lùi / Tua tới 5 giây</span>
+          <span class="inline-flex items-center gap-1"><span class="kbd-key">←</span><span class="kbd-key">→</span></span>
+        </div>
+        <div class="flex items-center justify-between gap-3 p-2 rounded-xl bg-[#142922]/85 border border-emerald-400/15">
+          <span class="text-[#d6ebe2]" data-i18n="shortcuts.search">Nhảy vào ô tìm kiếm phụ đề</span>
+          <span class="kbd-key">/</span>
+        </div>
+        <div class="flex items-center justify-between gap-3 p-2 rounded-xl bg-[#142922]/85 border border-emerald-400/15">
+          <span class="text-[#d6ebe2]" data-i18n="shortcuts.help">Mở bảng hướng dẫn phím tắt</span>
+          <span class="kbd-key">?</span>
+        </div>
+        <div class="flex items-center justify-between gap-3 p-2 rounded-xl bg-[#142922]/85 border border-emerald-400/15">
+          <span class="text-[#d6ebe2]" data-i18n="shortcuts.esc">Đóng hộp thoại / ngăn kéo</span>
+          <span class="kbd-key">Esc</span>
+        </div>
+      </div>
+      <p class="text-[11px] text-[#8aa89c] leading-snug pt-1 border-t border-emerald-400/10" data-i18n="shortcuts.note">
+        Phím tắt tự động tạm nghỉ khi bạn đang nhập liệu trong ô văn bản.
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toastContainer" aria-live="polite" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 w-[calc(100vw-2rem)] max-w-sm pointer-events-none select-text"></div>
+
 <script>
 const UI_I18N = {
   "vi": {
@@ -556,7 +743,59 @@ const UI_I18N = {
     "qa.copy_btn": "Sao chép",
     "qa.copied_btn": "Đã chép",
     "qa.input_hint": "Nhấn Enter để gửi • Shift + Enter để xuống dòng",
-    "ai.disclaimer": "Lưu ý: Nội dung do AI hỗ trợ tạo ra chỉ mang tính tham khảo học tập — hãy luôn đối chiếu với bài giảng gốc và slide của giảng viên."
+    "ai.disclaimer": "Lưu ý: Nội dung do AI hỗ trợ tạo ra chỉ mang tính tham khảo học tập — hãy luôn đối chiếu với bài giảng gốc và slide của giảng viên.",
+    "header.focus_hide": "Thu gọn cột trái",
+    "header.focus_show": "Mở cột trái",
+    "header.shortcuts_btn": "Phím tắt",
+    "modal.confirm_title": "Xác nhận thao tác",
+    "modal.confirm_ok": "Xác nhận",
+    "modal.confirm_cancel": "Hủy",
+    "toast.asr_done": "Nhận diện giọng nói hoàn tất!",
+    "toast.asr_cache_hit": "⚡ Nạp tức thì từ Cache L1 (SHA-256) — không cần chạy lại GPU",
+    "toast.ai_cache_hit": "⚡ Nạp tức thì bản chuẩn hóa AI từ Cache L2 (SQLite)",
+    "toast.lecture_deleted": "Đã xóa bài giảng \"{title}\" khỏi lịch sử.",
+    "toast.copied": "Đã sao chép vào bộ nhớ tạm.",
+    "flashcards.mode_flip": "Thẻ lật 3D",
+    "flashcards.mode_list": "Danh sách",
+    "flashcards.flip_front_hint": "Bấm vào thẻ để lật xem đáp án",
+    "flashcards.flip_back_hint": "Bấm vào thẻ để quay lại câu hỏi",
+    "flashcards.answer_badge": "Đáp án",
+    "flashcards.prev": "Trước",
+    "flashcards.next": "Tiếp",
+    "flashcards.mastered": "Đã thuộc",
+    "flashcards.mastered_count": "Đã thuộc {done}/{total}",
+    "shortcuts.title": "Phím tắt học tập",
+    "shortcuts.space": "Phát / Tạm dừng bài giảng",
+    "shortcuts.seek": "Tua lùi / Tua tới 5 giây",
+    "shortcuts.search": "Nhảy vào ô tìm kiếm phụ đề",
+    "shortcuts.help": "Mở bảng hướng dẫn phím tắt",
+    "shortcuts.esc": "Đóng hộp thoại / ngăn kéo",
+    "shortcuts.note": "Phím tắt tự động tạm nghỉ khi bạn đang nhập liệu trong ô văn bản.",
+    "export.md": "Tải MD",
+    "input.tab_audio": "Tệp âm thanh",
+    "input.tab_text": "Dán văn bản",
+    "input.paste_label": "Dán giáo trình / ghi chú tiếng Trung (0% GPU)",
+    "input.paste_placeholder": "Dán đoạn bài giảng, giáo trình hoặc phụ đề thô tiếng Trung vào đây...",
+    "input.paste_hint": "Bỏ qua bước ASR • Tự tách câu (không bịa mốc thời gian) và chuẩn hóa AI ngay.",
+    "input.paste_run_btn": "Chuẩn hóa & Trích thuật ngữ ngay",
+    "input.paste_empty": "Vui lòng dán nội dung văn bản trước khi xử lý.",
+    "mic.record_btn": "Ghi âm micro",
+    "mic.stop_btn": "Dừng ghi âm",
+    "mic.recording": "Đang ghi âm",
+    "mic.saved": "Đã lưu bản ghi âm \"{name}\"! Bấm \"1. Nhận diện giọng nói\" để xử lý.",
+    "mic.unavailable": "Trình duyệt chặn micro (cần HTTPS hoặc máy cục bộ) hoặc thiết bị không hỗ trợ MediaRecorder.",
+    "mic.denied": "Không thể truy cập micro: {err}",
+    "toast.md_exported": "Đã xuất Sổ tay Ôn tập Markdown (.md)!",
+    "md.summary_heading": "Tóm tắt cấu trúc",
+    "md.terms_heading": "Bảng thuật ngữ chuyên ngành",
+    "md.flashcards_heading": "Thẻ ôn tập (Flashcards)",
+    "md.transcript_heading": "Toàn văn phụ đề đã chuẩn hóa",
+    "md.col_zh": "繁體中文",
+    "md.col_pinyin": "Pinyin",
+    "md.col_en": "Tiếng Anh",
+    "md.col_vi": "Nghĩa tiếng Việt",
+    "md.col_exp": "Giải thích",
+    "meta.segments_count": "Số đoạn"
   },
   "en": {
     "app.page_title": "StudyMate — Chinese EMI/专业 Course Learning Assistant",
@@ -668,7 +907,59 @@ const UI_I18N = {
     "qa.copy_btn": "Copy",
     "qa.copied_btn": "Copied",
     "qa.input_hint": "Press Enter to send • Shift + Enter for new line",
-    "ai.disclaimer": "Note: AI-generated content is for study reference only — always verify against the original lecture and instructor's slides."
+    "ai.disclaimer": "Note: AI-generated content is for study reference only — always verify against the original lecture and instructor's slides.",
+    "header.focus_hide": "Focus Mode",
+    "header.focus_show": "Show Sidebar",
+    "header.shortcuts_btn": "Shortcuts",
+    "modal.confirm_title": "Confirm Action",
+    "modal.confirm_ok": "Confirm",
+    "modal.confirm_cancel": "Cancel",
+    "toast.asr_done": "Speech transcription complete!",
+    "toast.asr_cache_hit": "⚡ Instant L1 Cache HIT (SHA-256) — skipped GPU",
+    "toast.ai_cache_hit": "⚡ Instant L2 Cache HIT — loaded AI transcript from SQLite",
+    "toast.lecture_deleted": "Deleted lecture \"{title}\" from history.",
+    "toast.copied": "Copied to clipboard.",
+    "flashcards.mode_flip": "3D Flip",
+    "flashcards.mode_list": "List",
+    "flashcards.flip_front_hint": "Click card to flip for answer",
+    "flashcards.flip_back_hint": "Click card to return to question",
+    "flashcards.answer_badge": "Answer",
+    "flashcards.prev": "Prev",
+    "flashcards.next": "Next",
+    "flashcards.mastered": "Mastered",
+    "flashcards.mastered_count": "Mastered {done}/{total}",
+    "shortcuts.title": "Study Keyboard Shortcuts",
+    "shortcuts.space": "Play / Pause lecture audio",
+    "shortcuts.seek": "Seek backward / forward 5s",
+    "shortcuts.search": "Focus quick subtitle search",
+    "shortcuts.help": "Open keyboard shortcuts guide",
+    "shortcuts.esc": "Close modal / drawer",
+    "shortcuts.note": "Shortcuts are automatically paused while typing in text inputs.",
+    "export.md": "Export MD",
+    "input.tab_audio": "Audio File",
+    "input.tab_text": "Paste Text",
+    "input.paste_label": "Paste Chinese Lecture Text / Notes (0% GPU)",
+    "input.paste_placeholder": "Paste Chinese lecture text, textbook excerpt, or raw transcript here...",
+    "input.paste_hint": "Skips ASR • Auto-splits sentences (no fabricated timestamps) and runs AI immediately.",
+    "input.paste_run_btn": "Normalize & Extract Terms Now",
+    "input.paste_empty": "Please paste some text before processing.",
+    "mic.record_btn": "Record Mic",
+    "mic.stop_btn": "Stop Recording",
+    "mic.recording": "Recording",
+    "mic.saved": "Saved recording \"{name}\"! Click \"1. Transcribe Speech (ASR)\" to process.",
+    "mic.unavailable": "Microphone blocked (requires HTTPS or local machine) or MediaRecorder is unsupported.",
+    "mic.denied": "Could not access microphone: {err}",
+    "toast.md_exported": "Exported Markdown Study Notebook (.md)!",
+    "md.summary_heading": "Structured Summary",
+    "md.terms_heading": "Domain Glossary",
+    "md.flashcards_heading": "Review Flashcards",
+    "md.transcript_heading": "Normalized Transcript",
+    "md.col_zh": "Traditional Chinese",
+    "md.col_pinyin": "Pinyin",
+    "md.col_en": "English",
+    "md.col_vi": "Vietnamese",
+    "md.col_exp": "Explanation",
+    "meta.segments_count": "Segments"
   },
   "zh-TW": {
     "app.page_title": "StudyMate — 中文專業課程學習輔助系統",
@@ -780,11 +1071,64 @@ const UI_I18N = {
     "qa.copy_btn": "複製",
     "qa.copied_btn": "已複製",
     "qa.input_hint": "按 Enter 發送 • Shift + Enter 換行",
-    "ai.disclaimer": "提醒：AI 生成內容僅供學習參考，請務必對照原課程逐字稿與授課投影片內容。"
+    "ai.disclaimer": "提醒：AI 生成內容僅供學習參考，請務必對照原課程逐字稿與授課投影片內容。",
+    "header.focus_hide": "收合左側欄",
+    "header.focus_show": "展開左側欄",
+    "header.shortcuts_btn": "快捷鍵",
+    "modal.confirm_title": "確認操作",
+    "modal.confirm_ok": "確認",
+    "modal.confirm_cancel": "取消",
+    "toast.asr_done": "語音辨識已完成！",
+    "toast.asr_cache_hit": "⚡ 命中第一層快取（SHA-256），免重跑 GPU 即時載入",
+    "toast.ai_cache_hit": "⚡ 命中第二層快取，即時載入 SQLite AI 校對版",
+    "toast.lecture_deleted": "已從歷史紀錄刪除課程「{title}」。",
+    "toast.copied": "已複製到剪貼簿。",
+    "flashcards.mode_flip": "3D 翻轉卡",
+    "flashcards.mode_list": "清單模式",
+    "flashcards.flip_front_hint": "點擊卡片翻轉查看解答",
+    "flashcards.flip_back_hint": "點擊卡片返回題目",
+    "flashcards.answer_badge": "解答",
+    "flashcards.prev": "上一張",
+    "flashcards.next": "下一張",
+    "flashcards.mastered": "已掌握",
+    "flashcards.mastered_count": "已掌握 {done}/{total}",
+    "shortcuts.title": "學習快捷鍵指南",
+    "shortcuts.space": "播放／暫停課程音訊",
+    "shortcuts.seek": "倒轉／快轉 5 秒",
+    "shortcuts.search": "跳至逐字稿快速搜尋框",
+    "shortcuts.help": "開啟快捷鍵說明視窗",
+    "shortcuts.esc": "關閉視窗／側邊抽屜",
+    "shortcuts.note": "在文字輸入框內輸入時，快捷鍵會自動暫停避免誤觸。",
+    "export.md": "下載 MD",
+    "input.tab_audio": "音訊檔案",
+    "input.tab_text": "貼上文字",
+    "input.paste_label": "貼上中文講義／筆記文字（0% GPU）",
+    "input.paste_placeholder": "請在此貼上中文課程文字、講義片段或原始逐字稿...",
+    "input.paste_hint": "略過語音辨識 • 自動分句（絕不捏造時間戳）並立即執行 AI 校對與術語解析。",
+    "input.paste_run_btn": "立即 AI 校對與提取術語",
+    "input.paste_empty": "請先貼上文字內容再開始處理。",
+    "mic.record_btn": "麥克風錄音",
+    "mic.stop_btn": "停止錄音",
+    "mic.recording": "錄音中",
+    "mic.saved": "已儲存錄音檔「{name}」！請點擊「1. 開始語音辨識」進行處理。",
+    "mic.unavailable": "瀏覽器已封鎖麥克風（需使用 HTTPS 或本機端）或裝置不支援錄音功能。",
+    "mic.denied": "無法存取麥克風：{err}",
+    "toast.md_exported": "已匯出 Markdown 複習筆記（.md）！",
+    "md.summary_heading": "重點結構摘要",
+    "md.terms_heading": "專業術語表",
+    "md.flashcards_heading": "課後複習閃卡",
+    "md.transcript_heading": "校對後完整逐字稿",
+    "md.col_zh": "繁體中文",
+    "md.col_pinyin": "漢語拼音",
+    "md.col_en": "英文",
+    "md.col_vi": "越文詞義",
+    "md.col_exp": "語境解釋",
+    "meta.segments_count": "段落數"
   }
 };
 
 const LANG_STORAGE_KEY = "studymate_ui_lang";
+const SIDEBAR_STORAGE_KEY = "studymate_sidebar_collapsed";
 const DEFAULT_WAVE_HEIGHTS = [
   18, 28, 42, 24, 62, 85, 36, 52, 74, 30, 44, 92, 56, 28, 64, 48, 82, 38, 25, 68, 90, 45,
   32, 76, 54, 88, 40, 26, 60, 78, 35, 50, 84, 42, 30, 66, 52, 72, 38, 24, 58, 44, 30, 20
@@ -798,6 +1142,20 @@ let currentLectureId = null;
 let summaryData = null;
 let summaryCollapsed = false;
 let revealedCards = {};
+let flashcardViewMode = "flip";
+let flashcardIdx = 0;
+let flashcardFlipped = false;
+let masteredCards = {};
+let sidebarCollapsed = false;
+let confirmModalResolver = null;
+const inFlightOps = { asr: false, ai: false, ask: false, summary: false };
+let currentInputMode = "audio";
+let recordedAudioFile = null;
+let micRecorder = null;
+let micStream = null;
+let micChunks = [];
+let micTimerId = null;
+let micStartMs = 0;
 let qaHistory = [];
 let drawerTab = "lectures";
 let cachedLectures = [];
@@ -834,6 +1192,132 @@ function safeGetLang() {
 
 function safeSaveLang(lang) {
   try { window.localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (_) {}
+}
+
+function safeGetSidebarCollapsed() {
+  try { return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1"; } catch (_) { return false; }
+}
+
+function safeSaveSidebarCollapsed(collapsed) {
+  try { window.localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0"); } catch (_) {}
+}
+
+function dismissToast(el) {
+  if (!el || el.dataset.closing) return;
+  el.dataset.closing = "1";
+  el.classList.add('toast-leaving');
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 210);
+}
+
+function showToast(message, type = 'success', durationMs = 3500) {
+  const container = document.getElementById('toastContainer');
+  if (!container || !message) return;
+  const styles = {
+    success: 'bg-[#17352a]/95 border-emerald-400/50 text-emerald-100 shadow-[0_10px_28px_rgba(16,185,129,0.24)]',
+    cache:   'bg-[#13352f]/95 border-teal-300/60 text-teal-100 shadow-[0_10px_28px_rgba(45,212,191,0.24)]',
+    warning: 'bg-[#332917]/95 border-amber-400/55 text-amber-100 shadow-[0_10px_28px_rgba(251,191,36,0.18)]',
+    error:   'bg-[#351920]/95 border-rose-400/55 text-rose-100 shadow-[0_10px_28px_rgba(244,63,94,0.22)]'
+  };
+  const icons = { success: '✓', cache: '⚡', warning: '!', error: '✕' };
+  const tone = styles[type] || styles.success;
+  const icon = icons[type] || icons.success;
+
+  const toast = document.createElement('div');
+  toast.className = `toast-item pointer-events-auto rounded-xl border px-3.5 py-2.5 text-xs flex items-start gap-2.5 backdrop-blur-md ${tone}`;
+  toast.innerHTML = `
+    <span class="w-4 h-4 rounded-full bg-white/10 inline-flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5" aria-hidden="true">${icon}</span>
+    <span class="flex-1 leading-snug">${esc(message)}</span>
+    <button type="button" class="text-current/70 hover:text-white text-xs font-bold leading-none px-0.5 shrink-0" aria-label="Close">✕</button>`;
+  toast.querySelector('button').addEventListener('click', () => dismissToast(toast));
+  container.appendChild(toast);
+  while (container.children.length > 4) {
+    dismissToast(container.firstElementChild);
+  }
+  setTimeout(() => dismissToast(toast), Math.max(1200, Number(durationMs) || 3500));
+}
+
+function showConfirmModal(opts) {
+  const modal = document.getElementById('confirmModal');
+  const titleEl = document.getElementById('confirmModalTitle');
+  const msgEl = document.getElementById('confirmModalMessage');
+  const okBtn = document.getElementById('confirmModalOk');
+  const cancelBtn = document.getElementById('confirmModalCancel');
+  if (!modal || !msgEl) return Promise.resolve(false);
+  if (confirmModalResolver) {
+    const prev = confirmModalResolver;
+    confirmModalResolver = null;
+    prev(false);
+  }
+  titleEl.textContent = (opts && opts.title) || t('modal.confirm_title');
+  msgEl.textContent = (opts && opts.message) || '';
+  okBtn.textContent = (opts && opts.confirmText) || t('modal.confirm_ok');
+  cancelBtn.textContent = (opts && opts.cancelText) || t('modal.confirm_cancel');
+  modal.classList.remove('hidden');
+  setTimeout(() => okBtn.focus(), 10);
+  return new Promise(resolve => {
+    confirmModalResolver = resolve;
+  });
+}
+
+function resolveConfirmModal(accepted) {
+  const modal = document.getElementById('confirmModal');
+  if (modal) modal.classList.add('hidden');
+  if (confirmModalResolver) {
+    const fn = confirmModalResolver;
+    confirmModalResolver = null;
+    fn(Boolean(accepted));
+  }
+}
+
+function applySidebarFocus() {
+  const sidebar = document.getElementById('leftSidebar');
+  const center = document.getElementById('centerColumn');
+  const btn = document.getElementById('btnToggleSidebar');
+  const label = document.getElementById('btnToggleSidebarLabel');
+  if (sidebar) sidebar.classList.toggle('hidden', sidebarCollapsed);
+  if (center) {
+    center.classList.toggle('lg:col-span-5', !sidebarCollapsed);
+    center.classList.toggle('lg:col-span-8', sidebarCollapsed);
+  }
+  if (btn) {
+    btn.setAttribute('aria-pressed', sidebarCollapsed ? 'true' : 'false');
+    btn.classList.toggle('border-emerald-400/60', sidebarCollapsed);
+    btn.classList.toggle('bg-emerald-500/20', sidebarCollapsed);
+  }
+  if (label) {
+    label.setAttribute('data-i18n', sidebarCollapsed ? 'header.focus_show' : 'header.focus_hide');
+    label.textContent = t(sidebarCollapsed ? 'header.focus_show' : 'header.focus_hide');
+  }
+}
+
+function toggleSidebarFocus() {
+  sidebarCollapsed = !sidebarCollapsed;
+  safeSaveSidebarCollapsed(sidebarCollapsed);
+  applySidebarFocus();
+}
+
+function openShortcutsModal() {
+  const modal = document.getElementById('shortcutsModal');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeShortcutsModal() {
+  const modal = document.getElementById('shortcutsModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function seekByDelta(deltaSec) {
+  const p = document.getElementById('player');
+  if (!p || !p.src) {
+    const msgKey = metaMode === 'demo' ? 'status.demo_no_audio' : 'status.select_file_first';
+    setStatusI18n(msgKey);
+    showToast(t(msgKey), 'warning');
+    return;
+  }
+  const dur = Number.isFinite(p.duration) && p.duration > 0 ? p.duration : Infinity;
+  const next = Math.max(0, Math.min(dur, (Number(p.currentTime) || 0) + Number(deltaSec || 0)));
+  p.currentTime = next;
+  syncActiveSubtitleSegment(next, true);
 }
 
 function t(key, vars) {
@@ -897,8 +1381,12 @@ function renderMetaBox() {
     return;
   }
   if (metaMode === 'live') {
-    box.innerHTML = `<div><b class="text-emerald-300">${esc(t('meta.file'))}:</b> ${esc(asrData.file_name)}</div>` +
-                    `<div><b class="text-emerald-300">${esc(t('meta.duration'))}:</b> ${fmtPad(asrData.timing?.audio_duration_seconds)}</div>`;
+    const segs = asrData.segments || [];
+    const hasAudioDur = Number(asrData.timing?.audio_duration_seconds) > 0;
+    const secondLine = hasAudioDur
+      ? `<div><b class="text-emerald-300">${esc(t('meta.duration'))}:</b> ${fmtPad(asrData.timing?.audio_duration_seconds)}</div>`
+      : `<div><b class="text-emerald-300">${esc(t('meta.segments_count'))}:</b> ${segs.length}</div>`;
+    box.innerHTML = `<div><b class="text-emerald-300">${esc(t('meta.file'))}:</b> ${esc(asrData.file_name)}</div>` + secondLine;
   } else if (metaMode === 'demo') {
     box.innerHTML = `<div><b class="text-emerald-300">${esc(t('meta.demo_file'))}:</b> ${esc(asrData.file_name)}</div>` +
                     `<div><b class="text-emerald-300">${esc(t('meta.model'))}:</b> ${esc(asrData.model)}</div>`;
@@ -1143,9 +1631,9 @@ function focusTerm(idx) {
 function renderEmptyCenter() {
   return `
     <div class="min-h-[380px] h-full flex flex-col items-center justify-center py-4">
-      <div class="relative flex items-center justify-center mb-3">
-        <img src="/static/mascot_center.png" alt="StudyMate Gecko Mascot" class="w-52 sm:w-56 h-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]" />
-        <div class="speech-bubble absolute -top-2 -right-8 sm:-right-14 px-4 py-2.5 rounded-full text-center leading-tight">
+      <div class="relative flex items-center justify-center mb-3 max-w-full">
+        <img src="/static/mascot_center.png" alt="StudyMate Gecko Mascot" class="w-48 sm:w-56 h-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]" />
+        <div class="speech-bubble absolute -top-2 -right-1 sm:-right-12 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full text-center leading-tight">
           <div class="text-xs sm:text-sm font-extrabold tracking-wide">${esc(t('empty.speech_top'))}</div>
           <div class="text-[11px] sm:text-xs font-bold">${esc(t('empty.speech_bottom'))}</div>
         </div>
@@ -1195,6 +1683,7 @@ function clearTranscriptSearch() {
 
 function findSegmentIndexAtTime(segs, tSec) {
   if (!segs || !segs.length || !Number.isFinite(tSec)) return -1;
+  if (segs[0].start === null || segs[0].start === undefined) return -1;
   let lo = 0;
   let hi = segs.length - 1;
   let candidate = -1;
@@ -1340,11 +1829,14 @@ function renderTranscript() {
       : `<span class="text-[#d4e8df]">${esc(raw)}</span>`;
     if (searchRx) content = highlightSearchInHtml(content, qTrim, searchRx);
     const activeCls = origIdx === activeSegmentIdx ? ' seg-active' : '';
+    const hasTs = s.start !== null && s.start !== undefined && Number.isFinite(Number(s.start));
+    const endVal = (s.end !== null && s.end !== undefined && Number.isFinite(Number(s.end))) ? Number(s.end) : Number(s.start);
+    const badgeHtml = hasTs
+      ? `<button type="button" onclick="seekTo(${Number(s.start)})" class="text-[11px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-0.5 rounded-md mb-1.5 hover:bg-emerald-500/30 transition">▶ ${fmtPad(s.start)} - ${fmtPad(endVal)}</button>`
+      : `<span class="inline-block text-[11px] font-mono text-emerald-300/85 bg-emerald-500/10 border border-emerald-400/20 px-2 py-0.5 rounded-md mb-1.5">#${origIdx + 1}</span>`;
     return `
-      <div id="seg-card-${origIdx}" data-seg-idx="${origIdx}" data-start="${Number(s.start)}" data-end="${Number(s.end)}" class="forest-card p-3.5 rounded-xl hover:border-emerald-400/45 transition${activeCls}">
-        <button type="button" onclick="seekTo(${Number(s.start)})" class="text-[11px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-0.5 rounded-md mb-1.5 hover:bg-emerald-500/30 transition">
-          ▶ ${fmtPad(s.start)} - ${fmtPad(s.end)}
-        </button>
+      <div id="seg-card-${origIdx}" data-seg-idx="${origIdx}"${hasTs ? ` data-start="${Number(s.start)}" data-end="${endVal}"` : ''} class="forest-card p-3.5 rounded-xl hover:border-emerald-400/45 transition${activeCls}">
+        ${badgeHtml}
         <div class="zh-text text-emerald-50">${content}</div>
       </div>`;
   }).join('');
@@ -1432,6 +1924,14 @@ function setLanguage(lang) {
   });
 
   document.getElementById('selectedFileLabel').textContent = selectedFileName || t('upload.no_file');
+  const shortcutsBtn = document.getElementById('btnShortcutsHelp');
+  if (shortcutsBtn) {
+    const scLabel = `${t('header.shortcuts_btn')} (?)`;
+    shortcutsBtn.title = scLabel;
+    shortcutsBtn.setAttribute('aria-label', scLabel);
+  }
+  applySidebarFocus();
+  updateMicRecordUi();
   renderGlossarySelect();
   renderSlideStatus();
   renderSlidePreview();
@@ -1488,8 +1988,10 @@ async function handleSelectedSlide(file) {
     renderSlidePreview();
     if (!qaHistory.length) renderQaMessages();
     setStatusI18n('status.slides_loaded', { pages: slidePages.length, keywords: slideKeywords.length });
+    showToast(t('status.slides_loaded', { pages: slidePages.length, keywords: slideKeywords.length }), 'success');
   } catch (e) {
     setStatusI18n('status.error_prefix', null, e.message);
+    showToast(t('status.error_prefix') + e.message, 'error');
   } finally {
     slideLoading = false;
     if (btn) btn.disabled = false;
@@ -1541,8 +2043,215 @@ function renderSlidePreview() {
   bodyEl.textContent = content || t('slides.preview_empty');
 }
 
+function switchInputMode(mode) {
+  currentInputMode = mode === 'text' ? 'text' : 'audio';
+  const isAudio = currentInputMode === 'audio';
+  const audioPanel = document.getElementById('audioInputPanel');
+  const textPanel = document.getElementById('textInputPanel');
+  const tabAudio = document.getElementById('inputTabAudio');
+  const tabText = document.getElementById('inputTabText');
+  if (audioPanel) audioPanel.classList.toggle('hidden', !isAudio);
+  if (textPanel) textPanel.classList.toggle('hidden', isAudio);
+  if (tabAudio) {
+    tabAudio.setAttribute('aria-selected', isAudio ? 'true' : 'false');
+    tabAudio.className = isAudio
+      ? 'px-2.5 py-1.5 rounded-lg font-semibold pill-active transition'
+      : 'px-2.5 py-1.5 rounded-lg font-medium text-[#9cb8ad] hover:text-emerald-200 transition';
+  }
+  if (tabText) {
+    tabText.setAttribute('aria-selected', !isAudio ? 'true' : 'false');
+    tabText.className = !isAudio
+      ? 'px-2.5 py-1.5 rounded-lg font-semibold pill-active transition'
+      : 'px-2.5 py-1.5 rounded-lg font-medium text-[#9cb8ad] hover:text-emerald-200 transition';
+  }
+}
+
+function makeStampName(prefix, ext) {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  return `${prefix}_${stamp}.${ext}`;
+}
+
+function splitPastedTextToSegments(rawText) {
+  const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    // Split on CJK/English sentence punctuation while preserving punctuation on each sentence
+    const parts = line.match(/[^。！？；;.!?]+[。！？；;.!?]*/g) || [line];
+    for (const part of parts) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      if (cleaned.length <= 140) {
+        out.push(cleaned);
+      } else {
+        for (let i = 0; i < cleaned.length; i += 120) {
+          const piece = cleaned.slice(i, i + 120).trim();
+          if (piece) out.push(piece);
+        }
+      }
+    }
+  }
+  return out.map(text => ({ start: null, end: null, text }));
+}
+
+async function runTextNotesEnhance() {
+  if (inFlightOps.ai) return;
+  const ta = document.getElementById('pasteTextInput');
+  const rawText = (ta ? ta.value : '').trim();
+  if (!rawText) {
+    setStatusI18n('input.paste_empty');
+    showToast(t('input.paste_empty'), 'warning');
+    return;
+  }
+  const segments = splitPastedTextToSegments(rawText);
+  if (!segments.length) {
+    setStatusI18n('input.paste_empty');
+    showToast(t('input.paste_empty'), 'warning');
+    return;
+  }
+
+  const runBtn = document.getElementById('btnRunTextEnhance');
+  if (runBtn) runBtn.disabled = true;
+  try {
+    const fileName = makeStampName('pasted_notes', 'txt');
+    asrData = {
+      file_name: fileName,
+      model: 'Text Note (0% GPU)',
+      timing: { audio_duration_seconds: 0 },
+      transcript: { raw: rawText, traditional_chinese: rawText },
+      segments
+    };
+    aiData = null;
+    currentLectureId = null;
+    summaryData = null;
+    qaHistory = [];
+    copiedMsgIdx = -1;
+    activeSegmentIdx = -1;
+    metaMode = 'live';
+    const p = document.getElementById('player');
+    if (p) {
+      p.pause();
+      p.removeAttribute('src');
+      p.load();
+    }
+    renderSummaryPanel();
+    renderQaMessages();
+    switchLayer(1);
+    renderRightPanels();
+    renderMetaBox();
+    await runAI();
+  } finally {
+    if (runBtn) runBtn.disabled = false;
+  }
+}
+
+function updateMicRecordUi() {
+  const isRec = Boolean(micRecorder && micRecorder.state === 'recording');
+  const btn = document.getElementById('btnMicRecord');
+  const lbl = document.getElementById('micRecordBtnLabel');
+  const dot = document.getElementById('micRecordDot');
+  const statusEl = document.getElementById('micRecordStatus');
+  if (lbl) {
+    lbl.setAttribute('data-i18n', isRec ? 'mic.stop_btn' : 'mic.record_btn');
+    lbl.textContent = t(isRec ? 'mic.stop_btn' : 'mic.record_btn');
+  }
+  if (btn) {
+    btn.classList.toggle('border-emerald-400', isRec);
+    btn.classList.toggle('bg-emerald-500/25', isRec);
+  }
+  if (dot) dot.classList.toggle('animate-pulse', isRec);
+  if (statusEl) statusEl.classList.toggle('hidden', !isRec);
+}
+
+function cleanupMicResources() {
+  if (micTimerId) {
+    clearInterval(micTimerId);
+    micTimerId = null;
+  }
+  if (micStream) {
+    try { micStream.getTracks().forEach(tr => tr.stop()); } catch (_) {}
+    micStream = null;
+  }
+}
+
+async function toggleMicRecording() {
+  if (micRecorder && micRecorder.state === 'recording') {
+    try { micRecorder.stop(); } catch (_) {
+      cleanupMicResources();
+      micRecorder = null;
+      updateMicRecordUi();
+    }
+    return;
+  }
+
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof window.MediaRecorder === 'undefined') {
+    showToast(t('mic.unavailable'), 'warning', 5000);
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    micStream = stream;
+    micChunks = [];
+    const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+    const chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+    const rec = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+    micRecorder = rec;
+
+    rec.ondataavailable = ev => {
+      if (ev.data && ev.data.size > 0) micChunks.push(ev.data);
+    };
+    rec.onstop = () => {
+      const mime = rec.mimeType || chosenMime || 'audio/webm';
+      const blob = new Blob(micChunks, { type: mime });
+      cleanupMicResources();
+      micRecorder = null;
+      updateMicRecordUi();
+      if (!blob.size) return;
+
+      const fileName = makeStampName('recording', 'webm');
+      const audioFile = new File([blob], fileName, { type: mime });
+      recordedAudioFile = audioFile;
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(audioFile);
+        const input = document.getElementById('audioFile');
+        if (input) input.files = dt.files;
+      } catch (_) {}
+      handleSelectedFile(audioFile);
+      showToast(t('mic.saved', { name: fileName }), 'success', 4500);
+    };
+    rec.onerror = () => {
+      cleanupMicResources();
+      micRecorder = null;
+      updateMicRecordUi();
+      showToast(t('mic.unavailable'), 'error', 4500);
+    };
+
+    rec.start(250);
+    micStartMs = Date.now();
+    const timerEl = document.getElementById('micTimerDisplay');
+    if (timerEl) timerEl.textContent = '00:00';
+    micTimerId = setInterval(() => {
+      if (timerEl) timerEl.textContent = fmtPad((Date.now() - micStartMs) / 1000);
+    }, 500);
+    updateMicRecordUi();
+  } catch (err) {
+    cleanupMicResources();
+    micRecorder = null;
+    updateMicRecordUi();
+    const errName = (err && (err.name || err.message)) ? String(err.name || err.message) : 'PermissionDenied';
+    const isSecureErr = !window.isSecureContext;
+    showToast(isSecureErr ? t('mic.unavailable') : t('mic.denied', { err: errName }), 'warning', 5000);
+  }
+}
+
 function handleSelectedFile(file) {
   if (!file) return;
+  recordedAudioFile = file;
   selectedFileName = file.name;
   document.getElementById('selectedFileLabel').textContent = selectedFileName;
   if (loadedAudioBlobUrl) URL.revokeObjectURL(loadedAudioBlobUrl);
@@ -1558,14 +2267,17 @@ function handleSelectedFile(file) {
 }
 
 async function startASR() {
-  const file = document.getElementById('audioFile').files[0];
+  if (inFlightOps.asr) return;
+  const file = document.getElementById('audioFile').files[0] || recordedAudioFile;
   if (!file) {
     setStatusI18n('status.select_file_first');
+    showToast(t('status.select_file_first'), 'warning');
     return;
   }
   if (!loadedAudioBlobUrl) handleSelectedFile(file);
 
   const btn = document.getElementById('btnStart');
+  inFlightOps.asr = true;
   btn.disabled = true;
   const t0 = Date.now();
   setStatusI18n('status.asr_running', { sec: 0 });
@@ -1593,20 +2305,26 @@ async function startASR() {
     renderRightPanels();
     renderMetaBox();
     setStatusI18n('status.asr_done');
+    showToast(data.cache_hit ? t('toast.asr_cache_hit') : t('toast.asr_done'), data.cache_hit ? 'cache' : 'success');
   } catch (e) {
     setStatusI18n('status.error_prefix', null, e.message);
+    showToast(t('status.error_prefix') + e.message, 'error');
   } finally {
     clearInterval(timer);
+    inFlightOps.asr = false;
     btn.disabled = false;
   }
 }
 
 async function runAI() {
+  if (inFlightOps.ai) return;
   if (!asrData || !asrData.segments) {
     setStatusI18n('status.need_asr_first');
+    showToast(t('status.need_asr_first'), 'warning');
     return;
   }
   const btn = document.getElementById('btnEnhance');
+  inFlightOps.ai = true;
   btn.disabled = true;
   const t0 = Date.now();
   setStatusI18n('status.ai_running', { sec: 0 });
@@ -1641,15 +2359,22 @@ async function runAI() {
     switchLayer(2);
     renderRightPanels();
     if (!qaHistory.length) renderQaMessages();
-    setStatusI18n('status.ai_done', {
+    const aiDoneVars = {
       sec: data.processing_seconds,
       corrs: data.corrections.length,
       terms: data.terms.length
-    });
+    };
+    setStatusI18n('status.ai_done', aiDoneVars);
+    showToast(
+      data.cache_hit ? t('toast.ai_cache_hit') : t('status.ai_done', aiDoneVars),
+      data.cache_hit ? 'cache' : 'success'
+    );
   } catch (e) {
     setStatusI18n('status.error_prefix', null, e.message);
+    showToast(t('status.error_prefix') + e.message, 'error');
   } finally {
     clearInterval(timer);
+    inFlightOps.ai = false;
     btn.disabled = false;
   }
 }
@@ -1703,22 +2428,113 @@ function downloadTXT() {
 function downloadSRT() {
   if (currentLayer === 2 && aiData && Array.isArray(aiData.segments) && aiData.segments.length) {
     const lines = [];
-    aiData.segments.forEach((s, i) => {
+    let idx = 0;
+    aiData.segments.forEach(s => {
       const txt = (s.text_clean || s.text_raw || '').trim();
-      if (!txt) return;
-      lines.push(String(i + 1), `${fmtSrt(s.start)} --> ${fmtSrt(s.end)}`, txt, '');
+      if (!txt || s.start === null || s.start === undefined || !Number.isFinite(Number(s.start))) return;
+      idx += 1;
+      const endSec = (s.end !== null && s.end !== undefined && Number.isFinite(Number(s.end))) ? Number(s.end) : Number(s.start);
+      lines.push(String(idx), `${fmtSrt(s.start)} --> ${fmtSrt(endSec)}`, txt, '');
     });
-    return saveBlob('\uFEFF' + lines.join('\n'), 'StudyMate_subtitles_clean.srt', 'text/plain;charset=utf-8');
+    if (lines.length) {
+      return saveBlob('\uFEFF' + lines.join('\n'), 'StudyMate_subtitles_clean.srt', 'text/plain;charset=utf-8');
+    }
   }
   if (asrData?.subtitles_srt) {
     return saveBlob('\uFEFF' + asrData.subtitles_srt, 'StudyMate_subtitles.srt', 'text/plain;charset=utf-8');
   }
-  return setStatusI18n('status.no_srt_export');
+  setStatusI18n('status.no_srt_export');
+  showToast(t('status.no_srt_export'), 'warning');
 }
 
 function downloadJSON() {
-  if (!asrData) return setStatusI18n('status.no_data_export');
+  if (!asrData && !aiData) {
+    setStatusI18n('status.no_data_export');
+    showToast(t('status.no_data_export'), 'warning');
+    return;
+  }
   saveBlob(JSON.stringify({ asr: asrData, enhanced: aiData, summary: summaryData }, null, 2), 'StudyMate_full.json', 'application/json;charset=utf-8');
+}
+
+function escMdCell(val) {
+  return String(val ?? '').replace(/\|/g, '\\|').replace(/\r?\n+/g, ' ').trim();
+}
+
+function downloadMarkdown() {
+  const segs = (aiData && Array.isArray(aiData.segments) && aiData.segments.length)
+    ? aiData.segments
+    : (asrData && Array.isArray(asrData.segments) ? asrData.segments : []);
+  if (!segs.length && !summaryData) {
+    setStatusI18n('status.no_data_export');
+    showToast(t('status.no_data_export'), 'warning');
+    return;
+  }
+
+  const courseTitle = (aiData && aiData.course_name)
+    || (summaryData && summaryData.course_name)
+    || (asrData && asrData.file_name)
+    || 'StudyMate Study Notes';
+  const fileName = (asrData && asrData.file_name) || '';
+  const md = [];
+  md.push(`# ${courseTitle}`);
+  if (fileName) md.push(`> Source: \`${fileName}\` · Exported by StudyMate`);
+  md.push('');
+
+  // 1. Structured Summary
+  const outline = (summaryData && Array.isArray(summaryData.outline)) ? summaryData.outline : [];
+  if (outline.length) {
+    md.push(`## ${t('md.summary_heading')}`);
+    md.push('');
+    outline.forEach(sec => {
+      const tsTag = sec.timestamp ? `\`[${sec.timestamp}]\` ` : '';
+      md.push(`### ${tsTag}${sec.title || ''}`.trim());
+      (sec.points || []).forEach(pt => md.push(`- ${pt}`));
+      md.push('');
+    });
+  }
+
+  // 2. Domain Glossary Table
+  const terms = (aiData && Array.isArray(aiData.terms)) ? aiData.terms : [];
+  if (terms.length) {
+    md.push(`## ${t('md.terms_heading')}`);
+    md.push('');
+    md.push(`| ${t('md.col_zh')} | ${t('md.col_pinyin')} | ${t('md.col_en')} | ${t('md.col_vi')} | ${t('md.col_exp')} |`);
+    md.push('| --- | --- | --- | --- | --- |');
+    terms.forEach(tm => {
+      md.push(`| ${escMdCell(tm.term_zh)} | ${escMdCell(tm.pinyin)} | ${escMdCell(tm.term_en)} | ${escMdCell(tm.meaning_vi)} | ${escMdCell(tm.explanation_vi)} |`);
+    });
+    md.push('');
+  }
+
+  // 3. Flashcards
+  const cards = (summaryData && Array.isArray(summaryData.flashcards)) ? summaryData.flashcards : [];
+  if (cards.length) {
+    md.push(`## ${t('md.flashcards_heading')}`);
+    md.push('');
+    cards.forEach((fc, idx) => {
+      const label = fc.term_zh ? `**${fc.term_zh}**${fc.term_en ? ` (${fc.term_en})` : ''}` : `#${idx + 1}`;
+      md.push(`${idx + 1}. ${label}`);
+      md.push(`   - **Q:** ${fc.question || ''}`);
+      md.push(`   - **A:** ${fc.answer || ''}`);
+    });
+    md.push('');
+  }
+
+  // 4. Full Normalized Transcript
+  if (segs.length) {
+    md.push(`## ${t('md.transcript_heading')}`);
+    md.push('');
+    segs.forEach(s => {
+      const txt = String(s.text_clean || s.text_raw || s.text || '').trim();
+      if (!txt) return;
+      const hasTs = s.start !== null && s.start !== undefined && Number.isFinite(Number(s.start));
+      md.push(hasTs ? `- **[${fmtPad(s.start)}]** ${txt}` : `- ${txt}`);
+    });
+    md.push('');
+  }
+
+  saveBlob('\uFEFF' + md.join('\n'), 'StudyMate_notebook.md', 'text/markdown;charset=utf-8');
+  showToast(t('toast.md_exported'), 'success');
 }
 
 function mmssToSec(tag) {
@@ -1937,6 +2753,7 @@ async function copyQaAnswer(idx) {
     }
     copiedMsgIdx = idx;
     renderQaMessages();
+    showToast(t('toast.copied'), 'success', 2200);
     setTimeout(() => {
       if (copiedMsgIdx === idx) {
         copiedMsgIdx = -1;
@@ -1978,6 +2795,7 @@ function prefillAndAsk(i18nKey) {
 }
 
 async function askQuestion() {
+  if (inFlightOps.ask) return;
   const input = document.getElementById('qaInput');
   const q = (input.value || '').trim();
   if (!q) return;
@@ -1987,6 +2805,7 @@ async function askQuestion() {
   const activeSegs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : null);
   if (!currentLectureId && (!activeSegs || !activeSegs.length)) {
     setStatusI18n('qa.need_lecture');
+    showToast(t('qa.need_lecture'), 'warning');
     return;
   }
 
@@ -2002,6 +2821,7 @@ async function askQuestion() {
   qaHistory.push({ role: 'assistant', content: '', loading: true });
   renderQaMessages();
 
+  inFlightOps.ask = true;
   btn.disabled = true;
   try {
     const selectedGlossaryObj = availableGlossaries.find(g => g.id === selectedGlossaryId);
@@ -2036,7 +2856,9 @@ async function askQuestion() {
       content: t('status.error_prefix') + e.message,
       isError: true
     };
+    showToast(t('status.error_prefix') + e.message, 'error');
   } finally {
+    inFlightOps.ask = false;
     btn.disabled = false;
     renderQaMessages();
   }
@@ -2049,6 +2871,42 @@ function toggleSummaryCollapse() {
 
 function toggleFlashcard(idx) {
   revealedCards[idx] = !revealedCards[idx];
+  renderSummaryPanel();
+}
+
+function setFlashcardViewMode(mode) {
+  flashcardViewMode = mode === 'list' ? 'list' : 'flip';
+  renderSummaryPanel();
+}
+
+function flipActiveFlashcard() {
+  flashcardFlipped = !flashcardFlipped;
+  const cardEl = document.getElementById('activeFlipCard');
+  if (cardEl) {
+    cardEl.classList.toggle('is-flipped', flashcardFlipped);
+  } else {
+    renderSummaryPanel();
+  }
+}
+
+function prevFlashcard() {
+  const total = (summaryData && Array.isArray(summaryData.flashcards)) ? summaryData.flashcards.length : 0;
+  if (!total) return;
+  flashcardIdx = (flashcardIdx - 1 + total) % total;
+  flashcardFlipped = false;
+  renderSummaryPanel();
+}
+
+function nextFlashcard() {
+  const total = (summaryData && Array.isArray(summaryData.flashcards)) ? summaryData.flashcards.length : 0;
+  if (!total) return;
+  flashcardIdx = (flashcardIdx + 1) % total;
+  flashcardFlipped = false;
+  renderSummaryPanel();
+}
+
+function toggleFlashcardMastered(idx) {
+  masteredCards[idx] = !masteredCards[idx];
   renderSummaryPanel();
 }
 
@@ -2069,6 +2927,8 @@ function renderSummaryPanel() {
 
   const outline = summaryData.outline || [];
   const cards = summaryData.flashcards || [];
+  if (cards.length && flashcardIdx >= cards.length) flashcardIdx = 0;
+  const masteredCount = cards.reduce((acc, _, i) => acc + (masteredCards[i] ? 1 : 0), 0);
 
   const outlineHtml = outline.length ? `
     <div>
@@ -2086,38 +2946,104 @@ function renderSummaryPanel() {
       </div>
     </div>` : '';
 
+  let cardsBodyHtml = '';
+  if (cards.length) {
+    if (flashcardViewMode === 'flip') {
+      const fc = cards[flashcardIdx] || cards[0];
+      const isMastered = !!masteredCards[flashcardIdx];
+      const masteredCls = isMastered ? ' fc-mastered' : '';
+      const flippedCls = flashcardFlipped ? ' is-flipped' : '';
+      cardsBodyHtml = `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between text-[11px] text-[#9cb8ad]">
+            <span class="font-mono font-semibold text-emerald-300">${flashcardIdx + 1}/${cards.length}</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-200 font-semibold">${esc(t('flashcards.mastered_count', { done: masteredCount, total: cards.length }))}</span>
+          </div>
+          <div class="fc-scene">
+            <div id="activeFlipCard" onclick="flipActiveFlashcard()" class="fc-card${flippedCls}" role="button" tabindex="0" onkeydown="if (event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();flipActiveFlashcard();}">
+              <div class="fc-face rounded-xl p-3.5 bg-[#142922]/95 border border-emerald-400/25 text-xs${masteredCls}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-emerald-300">${esc(fc.term_zh)} ${fc.term_en ? `<span class="text-[#9cb8ad] font-normal">(${esc(fc.term_en)})</span>` : ''}</span>
+                  <button type="button" onclick="event.stopPropagation(); seekTo(${Number(fc.seconds || 0)})" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 hover:bg-emerald-500/30 transition shrink-0">▶ ${esc(fc.timestamp)}</button>
+                </div>
+                <div class="my-3 text-emerald-50 font-medium text-[13px] leading-relaxed">${esc(fc.question)}</div>
+                <div class="flex items-center justify-between text-[10.5px] text-[#8aa89c] pt-1.5 border-t border-emerald-400/10">
+                  <span>↻ ${esc(t('flashcards.flip_front_hint'))}</span>
+                  ${isMastered ? `<span class="text-emerald-300 font-semibold">✓ ${esc(t('flashcards.mastered'))}</span>` : ''}
+                </div>
+              </div>
+              <div class="fc-face fc-face-back rounded-xl p-3.5 bg-[#112e24] border border-emerald-400/45 text-xs${masteredCls}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-bold text-[10.5px]">${esc(t('flashcards.answer_badge'))}</span>
+                  <button type="button" onclick="event.stopPropagation(); seekTo(${Number(fc.seconds || 0)})" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 hover:bg-emerald-500/30 transition shrink-0">▶ ${esc(fc.timestamp)}</button>
+                </div>
+                <div class="my-3 text-[#d1fae5] leading-relaxed">${esc(fc.answer)}</div>
+                <div class="flex items-center justify-between text-[10.5px] text-[#8aa89c] pt-1.5 border-t border-emerald-400/15">
+                  <span>↺ ${esc(t('flashcards.flip_back_hint'))}</span>
+                  ${isMastered ? `<span class="text-emerald-300 font-semibold">✓ ${esc(t('flashcards.mastered'))}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="prevFlashcard()" class="btn-forest px-2.5 py-1 rounded-lg text-[11px] font-semibold">← ${esc(t('flashcards.prev'))}</button>
+            <button type="button" onclick="toggleFlashcardMastered(${flashcardIdx})" class="px-3 py-1 rounded-lg text-[11px] font-semibold border transition ${isMastered ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow-[0_0_10px_rgba(74,222,128,0.28)]' : 'btn-forest'}">
+              ✓ ${esc(t('flashcards.mastered'))}
+            </button>
+            <button type="button" onclick="nextFlashcard()" class="btn-forest px-2.5 py-1 rounded-lg text-[11px] font-semibold">${esc(t('flashcards.next'))} →</button>
+          </div>
+        </div>`;
+    } else {
+      cardsBodyHtml = `
+        <div class="space-y-2">
+          ${cards.map((fc, idx) => {
+            const shown = !!revealedCards[idx];
+            const isMastered = !!masteredCards[idx];
+            return `
+            <div class="p-2.5 rounded-xl bg-[#142922]/85 border border-emerald-400/20 text-xs space-y-1.5${isMastered ? ' fc-mastered' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-emerald-300">${esc(fc.term_zh)} ${fc.term_en ? `<span class="text-[#9cb8ad] font-normal">(${esc(fc.term_en)})</span>` : ''}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="toggleFlashcardMastered(${idx})" class="text-[10.5px] px-1.5 py-0.5 rounded border transition ${isMastered ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 font-semibold' : 'bg-[#12241e] border-emerald-400/20 text-[#9cb8ad] hover:text-emerald-200'}">✓ ${esc(t('flashcards.mastered'))}</button>
+                  <button type="button" onclick="seekTo(${Number(fc.seconds || 0)})" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">▶ ${esc(fc.timestamp)}</button>
+                </div>
+              </div>
+              <div class="text-emerald-50 font-medium">${esc(fc.question)}</div>
+              <div>
+                <button type="button" onclick="toggleFlashcard(${idx})" class="text-[11px] font-semibold text-emerald-300 underline hover:text-emerald-200">${esc(shown ? t('summary.hide_answer') : t('summary.show_answer'))}</button>
+                ${shown ? `<div class="mt-1.5 p-2 rounded-lg bg-emerald-950/80 border border-emerald-400/25 text-[#d1fae5]">${esc(fc.answer)}</div>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+  }
+
   const cardsHtml = cards.length ? `
     <div>
-      <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-300/90 mb-1.5">${esc(t('summary.flashcards_heading'))}</h4>
-      <div class="space-y-2">
-        ${cards.map((fc, idx) => {
-          const shown = !!revealedCards[idx];
-          return `
-          <div class="p-2.5 rounded-xl bg-[#142922]/85 border border-emerald-400/20 text-xs space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-emerald-300">${esc(fc.term_zh)} ${fc.term_en ? `<span class="text-[#9cb8ad] font-normal">(${esc(fc.term_en)})</span>` : ''}</span>
-              <button type="button" onclick="seekTo(${Number(fc.seconds || 0)})" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">▶ ${esc(fc.timestamp)}</button>
-            </div>
-            <div class="text-emerald-50 font-medium">${esc(fc.question)}</div>
-            <div>
-              <button type="button" onclick="toggleFlashcard(${idx})" class="text-[11px] font-semibold text-emerald-300 underline hover:text-emerald-200">${esc(shown ? t('summary.hide_answer') : t('summary.show_answer'))}</button>
-              ${shown ? `<div class="mt-1.5 p-2 rounded-lg bg-emerald-950/80 border border-emerald-400/25 text-[#d1fae5]">${esc(fc.answer)}</div>` : ''}
-            </div>
-          </div>`;
-        }).join('')}
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-300/90">${esc(t('summary.flashcards_heading'))}</h4>
+        <div class="inline-flex rounded-lg bg-[#12241e] border border-emerald-400/20 p-0.5 text-[10.5px]">
+          <button type="button" onclick="setFlashcardViewMode('flip')" class="px-2 py-0.5 rounded-md font-semibold transition ${flashcardViewMode === 'flip' ? 'pill-active' : 'text-[#9cb8ad] hover:text-emerald-200'}">${esc(t('flashcards.mode_flip'))}</button>
+          <button type="button" onclick="setFlashcardViewMode('list')" class="px-2 py-0.5 rounded-md font-semibold transition ${flashcardViewMode === 'list' ? 'pill-active' : 'text-[#9cb8ad] hover:text-emerald-200'}">${esc(t('flashcards.mode_list'))}</button>
+        </div>
       </div>
+      ${cardsBodyHtml}
     </div>` : '';
 
   body.innerHTML = outlineHtml + cardsHtml;
 }
 
 async function runSummary() {
+  if (inFlightOps.summary) return;
   const activeSegs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : null);
   if (!currentLectureId && (!activeSegs || !activeSegs.length)) {
     setStatusI18n('qa.need_lecture');
+    showToast(t('qa.need_lecture'), 'warning');
     return;
   }
   const btn = document.getElementById('btnSummarize');
+  inFlightOps.summary = true;
   btn.disabled = true;
   setStatusI18n('status.summary_running');
   try {
@@ -2136,14 +3062,21 @@ async function runSummary() {
     summaryData = data;
     summaryCollapsed = false;
     revealedCards = {};
+    flashcardIdx = 0;
+    flashcardFlipped = false;
+    masteredCards = {};
     renderSummaryPanel();
-    setStatusI18n('status.summary_done', {
+    const sumVars = {
       sections: (data.outline || []).length,
       cards: (data.flashcards || []).length
-    });
+    };
+    setStatusI18n('status.summary_done', sumVars);
+    showToast(t('status.summary_done', sumVars), 'success');
   } catch (e) {
     setStatusI18n('status.error_prefix', null, e.message);
+    showToast(t('status.error_prefix') + e.message, 'error');
   } finally {
+    inFlightOps.summary = false;
     btn.disabled = false;
   }
 }
@@ -2159,11 +3092,28 @@ function closeDrawer() {
   document.getElementById('historyDrawer').classList.add('hidden');
 }
 
+function renderDrawerSkeleton(count = 4) {
+  return Array.from({ length: count }, () => `
+    <div class="forest-card p-3 rounded-xl space-y-2">
+      <div class="flex items-center justify-between gap-3">
+        <div class="h-3.5 w-2/3 rounded-md emerald-shimmer"></div>
+        <div class="h-6 w-16 rounded-lg emerald-shimmer"></div>
+      </div>
+      <div class="h-2.5 w-4/5 rounded-md emerald-shimmer"></div>
+      <div class="flex gap-1.5 pt-0.5">
+        <div class="h-4 w-20 rounded emerald-shimmer"></div>
+        <div class="h-4 w-16 rounded emerald-shimmer"></div>
+      </div>
+    </div>`).join('');
+}
+
 async function switchDrawerTab(tab) {
   drawerTab = tab;
   const isLec = tab === 'lectures';
-  document.getElementById('drawerLecturesBody').classList.toggle('hidden', !isLec);
-  document.getElementById('drawerGlossaryBody').classList.toggle('hidden', isLec);
+  const lecBox = document.getElementById('drawerLecturesBody');
+  const gloBox = document.getElementById('drawerGlossaryBody');
+  lecBox.classList.toggle('hidden', !isLec);
+  gloBox.classList.toggle('hidden', isLec);
   document.getElementById('dTabLectures').className = isLec
     ? 'pb-2.5 border-b-2 border-emerald-400 text-emerald-300 transition'
     : 'pb-2.5 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition';
@@ -2171,6 +3121,7 @@ async function switchDrawerTab(tab) {
     ? 'pb-2.5 border-b-2 border-emerald-400 text-emerald-300 transition'
     : 'pb-2.5 border-b-2 border-transparent text-[#9cb8ad] hover:text-emerald-200 transition';
 
+  (isLec ? lecBox : gloBox).innerHTML = renderDrawerSkeleton(4);
   try {
     if (isLec) {
       const res = await fetch('/lectures');
@@ -2231,7 +3182,13 @@ function renderDrawerContents() {
 async function deleteSavedLecture(id) {
   const item = cachedLectures.find(x => Number(x.id) === Number(id));
   const title = item ? (item.title || item.file_name || `#${id}`) : `#${id}`;
-  if (!window.confirm(t('drawer.delete_confirm', { title }))) return;
+  const confirmed = await showConfirmModal({
+    title: t('modal.confirm_title'),
+    message: t('drawer.delete_confirm', { title }),
+    confirmText: t('drawer.delete_lecture'),
+    cancelText: t('modal.confirm_cancel')
+  });
+  if (!confirmed) return;
   try {
     const res = await fetch(`/lectures/${Number(id)}`, { method: 'DELETE' });
     if (!res.ok) {
@@ -2242,9 +3199,11 @@ async function deleteSavedLecture(id) {
     if (Number(currentLectureId) === Number(id)) {
       currentLectureId = null;
     }
+    showToast(t('toast.lecture_deleted', { title }), 'success');
     await switchDrawerTab('lectures');
   } catch (e) {
     setStatusI18n('status.error_prefix', null, e.message);
+    showToast(t('status.error_prefix') + e.message, 'error');
   }
 }
 
@@ -2340,6 +3299,53 @@ async function loadSavedLecture(id) {
     syncActiveSubtitleSegment(player.currentTime, !player.paused);
   });
 
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const confirmModal = document.getElementById('confirmModal');
+      if (confirmModal && !confirmModal.classList.contains('hidden')) {
+        resolveConfirmModal(false);
+        return;
+      }
+      const scModal = document.getElementById('shortcutsModal');
+      if (scModal && !scModal.classList.contains('hidden')) {
+        closeShortcutsModal();
+        return;
+      }
+      const drawer = document.getElementById('historyDrawer');
+      if (drawer && !drawer.classList.contains('hidden')) {
+        closeDrawer();
+      }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const el = document.activeElement;
+    const tag = el ? (el.tagName || '').toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (el && el.isContentEditable)) return;
+
+    if (e.code === 'Space' || e.key === ' ') {
+      if (tag === 'button' || tag === 'a') return;
+      e.preventDefault();
+      togglePlay();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      seekByDelta(-5);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      seekByDelta(5);
+    } else if (e.key === '/') {
+      e.preventDefault();
+      const searchEl = document.getElementById('transcriptSearchInput');
+      if (searchEl) {
+        searchEl.focus();
+        searchEl.select();
+      }
+    } else if (e.key === '?') {
+      e.preventDefault();
+      openShortcutsModal();
+    }
+  });
+
+  sidebarCollapsed = safeGetSidebarCollapsed();
   renderWaveform(0);
   setLanguage(safeGetLang());
   loadGlossaries();
