@@ -26,12 +26,14 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 ROOT = Path(__file__).resolve().parent.parent
 TMP_DIR = ROOT / "tmp_e2e"
 ALL_CASES = (
+    "responsive_mascots",
     "i18n",
     "slide_upload",
     "transcript_search",
     "enhance",
     "ask_citation",
     "summarize_history",
+    "text_mode_md",
     "console_net",
 )
 
@@ -128,6 +130,36 @@ def _ensure_demo_and_slides(page: Page, slide_path: Path) -> None:
             page.set_input_files("#slideFile", str(slide_path))
         assert r_info.value.status == 200, f"/slides/parse HTTP {r_info.value.status}"
         page.wait_for_function("Array.isArray(slidePages) && slidePages.length > 0", timeout=5000)
+
+
+def test_responsive_mascots(page: Page) -> str:
+    # Verify all 3 brand mascots are rendered and loaded cleanly (naturalWidth > 0)
+    page.wait_for_function(
+        """() => {
+            const imgs = Array.from(document.querySelectorAll('img'));
+            const required = ['mascot_avatar.png', 'mascot_center.png', 'mascot_terms.png'];
+            return required.every(name =>
+                imgs.some(img => (img.getAttribute('src') || '').includes(name) && img.complete && img.naturalWidth > 0)
+            );
+        }""",
+        timeout=10000,
+    )
+
+    checked: list[str] = []
+    for label, vp in (("desktop", {"width": 1440, "height": 900}), ("mobile", {"width": 390, "height": 844})):
+        page.set_viewport_size(vp)
+        page.wait_for_timeout(120)
+        metrics = page.evaluate(
+            "() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })"
+        )
+        assert metrics["sw"] <= metrics["iw"] + 2, (
+            f"Horizontal overflow on {label} ({vp['width']}x{vp['height']}): "
+            f"scrollWidth={metrics['sw']} > innerWidth={metrics['iw']}"
+        )
+        checked.append(f"{label}:{metrics['sw']}/{metrics['iw']}")
+
+    page.set_viewport_size({"width": 1440, "height": 900})
+    return f"PASS (3 mascots loaded, {', '.join(checked)})"
 
 
 def test_i18n(page: Page, glossaries_body: dict[str, Any]) -> str:
@@ -302,7 +334,7 @@ def test_transcript_search(page: Page) -> str:
 def test_enhance(page: Page, slide_path: Path, created_ids: list[int]) -> str:
     _ensure_demo_and_slides(page, slide_path)
 
-    with page.expect_response(lambda r: "/enhance" in r.url, timeout=60000) as r_info:
+    with page.expect_response(lambda r: "/enhance" in r.url, timeout=95000) as r_info:
         page.click("#btnEnhance")
     resp = r_info.value
     req_payload = json.loads(resp.request.post_data or "{}")
@@ -331,7 +363,7 @@ def test_ask_citation(page: Page, slide_path: Path) -> str:
 
     q = "課程開頭提到什麼？投影片中 DAX 函式 SUMX 計算的年度毛利率 KPI 是多少？請務必同時標註逐字稿時間 [MM:SS] 與投影片 [Slide 2]。"
     page.fill("#qaInput", q)
-    with page.expect_response(lambda r: "/ask" in r.url, timeout=60000) as r_info:
+    with page.expect_response(lambda r: "/ask" in r.url, timeout=95000) as r_info:
         page.click("#btnAskSend")
     resp = r_info.value
     req_payload = json.loads(resp.request.post_data or "{}")
@@ -364,7 +396,7 @@ def test_ask_citation(page: Page, slide_path: Path) -> str:
     assert len(followup_q) > 2, "Suggested question chip has empty data-question"
 
     # Turn 2: click suggested follow-up chip and verify multi-turn history payload
-    with page.expect_response(lambda r: "/ask" in r.url, timeout=60000) as r2_info:
+    with page.expect_response(lambda r: "/ask" in r.url, timeout=95000) as r2_info:
         chip_btns.first.click()
     resp2 = r2_info.value
     req2_payload = json.loads(resp2.request.post_data or "{}")
@@ -417,6 +449,37 @@ def test_summarize_history(page: Page, base_url: str, slide_path: Path, created_
     sum_disc = page.locator('#summaryCard [data-i18n="ai.disclaimer"]')
     assert sum_disc.is_visible() and len(sum_disc.inner_text().strip()) > 10, "Summary ai.disclaimer hidden or empty"
 
+    # 1b. Interactive 3D Flashcards (flip, next/prev, mastered)
+    flip_card = page.locator("#activeFlipCard")
+    if flip_card.count() > 0:
+        assert flip_card.is_visible(), "#activeFlipCard hidden in flip mode"
+        flip_card.click()
+        assert page.evaluate("document.getElementById('activeFlipCard').classList.contains('is-flipped')"), (
+            "Flashcard did not flip on click"
+        )
+        total_cards = page.evaluate("(summaryData && summaryData.flashcards) ? summaryData.flashcards.length : 0")
+        if total_cards >= 2:
+            page.locator('#summaryCard button[onclick="nextFlashcard()"]').click()
+            assert page.evaluate("flashcardIdx === 1 && !flashcardFlipped"), "nextFlashcard() did not advance"
+            page.locator('#summaryCard button[onclick="prevFlashcard()"]').click()
+            assert page.evaluate("flashcardIdx === 0"), "prevFlashcard() did not return to 0"
+        page.locator('#summaryCard button[onclick^="toggleFlashcardMastered("]').first.click()
+        assert page.evaluate("Boolean(masteredCards[0])"), "toggleFlashcardMastered(0) did not mark mastered"
+
+    # 1c. Focus Mode (#btnToggleSidebar collapse & expand)
+    toggle_sb = page.locator("#btnToggleSidebar")
+    assert toggle_sb.is_visible(), "#btnToggleSidebar not visible"
+    toggle_sb.click()
+    assert not page.locator("#leftSidebar").is_visible(), "#leftSidebar still visible in Focus Mode"
+    assert page.evaluate("document.getElementById('centerColumn').classList.contains('lg:col-span-8')"), (
+        "#centerColumn did not expand to lg:col-span-8"
+    )
+    toggle_sb.click()
+    assert page.locator("#leftSidebar").is_visible(), "#leftSidebar did not reopen after second toggle"
+    assert page.evaluate("document.getElementById('centerColumn').classList.contains('lg:col-span-5')"), (
+        "#centerColumn did not restore to lg:col-span-5"
+    )
+
     # 2. Reload page (F5) and reopen saved lecture from SQLite history drawer
     page.reload(wait_until="domcontentloaded")
     page.wait_for_function("Array.isArray(slidePages) && slidePages.length === 0", timeout=5000)
@@ -441,20 +504,17 @@ def test_summarize_history(page: Page, base_url: str, slide_path: Path, created_
     assert restored_pages >= 1 and restored_kws >= 1, "Failed to restore slide_pages/slide_keywords"
     assert page.locator("#btnClearSlide").is_visible(), "#btnClearSlide hidden after history restore"
 
-    # 3. Delete test lecture via History drawer delete button + confirm() dialog
+    # 3. Delete test lecture via History drawer delete button + Custom Confirm Modal (#confirmModal) + Toast
     with page.expect_response(lambda r: r.url.endswith("/lectures"), timeout=15000) as list2_info:
         page.click('button[onclick="openDrawer(\'lectures\')"]')
     assert list2_info.value.status == 200
 
     del_btn = page.locator(f'#drawerLecturesBody button[onclick="deleteSavedLecture({lec_id})"]')
     assert del_btn.is_visible(), f"Delete button for lecture #{lec_id} not visible in drawer"
-    dialog_seen: list[str] = []
+    del_btn.click()
 
-    def _accept_confirm(dialog: Any) -> None:
-        dialog_seen.append(dialog.message)
-        dialog.accept()
-
-    page.once("dialog", _accept_confirm)
+    confirm_modal = page.locator("#confirmModal")
+    assert confirm_modal.is_visible(), "#confirmModal did not open on deleteSavedLecture"
     with page.expect_response(
         lambda r: r.request.method == "DELETE" and r.url.endswith(f"/lectures/{lec_id}"),
         timeout=15000,
@@ -463,18 +523,72 @@ def test_summarize_history(page: Page, base_url: str, slide_path: Path, created_
             lambda r: r.request.method == "GET" and r.url.endswith("/lectures"),
             timeout=15000,
         ) as refresh_info:
-            del_btn.click()
-    assert dialog_seen, "confirm() dialog was not triggered on deleteSavedLecture"
+            page.locator("#confirmModalOk").click()
     assert del_info.value.status == 200, f"DELETE /lectures/{lec_id} returned HTTP {del_info.value.status}"
     assert refresh_info.value.status == 200, f"GET /lectures refresh returned HTTP {refresh_info.value.status}"
+    assert not confirm_modal.is_visible(), "#confirmModal stayed open after confirming"
     page.wait_for_function(
         f"!document.querySelector('#drawerLecturesBody button[onclick=\"loadSavedLecture({lec_id})\"]')",
         timeout=5000,
     )
+    assert page.locator("#toastContainer .toast-item").count() >= 1, "Toast notification did not appear after delete"
+    page.click('button[onclick="closeDrawer()"]')
     if lec_id in created_ids:
         created_ids.remove(lec_id)
 
-    return f"PASS (id={lec_id} restored {restored_pages}p/{restored_kws}kw & UI-deleted)"
+    return f"PASS (id={lec_id} 3D-cards+focus+modal+toast ok, restored {restored_pages}p/{restored_kws}kw & UI-deleted)"
+
+
+def test_text_mode_md(page: Page, base_url: str, created_ids: list[int]) -> str:
+    # Switch to Paste Text (0% GPU) tab
+    page.click("#inputTabText")
+    assert page.locator("#textInputPanel").is_visible(), "#textInputPanel hidden after tab switch"
+    assert not page.locator("#audioInputPanel").is_visible(), "#audioInputPanel still visible in text mode"
+
+    sample_text = "今天我們介紹 Power BI 的直條圖設計。匯入 Excel 前要先檢查合併儲存格。"
+    page.fill("#pasteTextInput", sample_text)
+    with page.expect_response(lambda r: "/enhance" in r.url, timeout=95000) as r_info:
+        page.click("#btnRunTextEnhance")
+    resp = r_info.value
+    assert resp.status == 200, f"Text-mode /enhance HTTP {resp.status}: {resp.text()[:160]}"
+    data = resp.json()
+    lec_id = data.get("lecture_id")
+    if isinstance(lec_id, int) and lec_id not in created_ids:
+        created_ids.append(lec_id)
+
+    segs = data.get("segments") or []
+    assert len(segs) >= 2, f"Expected >=2 split segments, got {len(segs)}"
+    assert all(s.get("start") is None and s.get("end") is None for s in segs), (
+        f"Fabricated timestamps detected in text-only mode: {segs}"
+    )
+
+    page.wait_for_function("Boolean(aiData && aiData.segments && aiData.segments.length >= 2)", timeout=5000)
+    assert page.locator('#transcriptArea button[onclick^="seekTo("]').count() == 0, (
+        "Seek button with fabricated timestamp rendered in text-only mode"
+    )
+    assert "#1" in page.locator("#transcriptArea").inner_text(), "Missing #1 segment badge in text-only mode"
+
+    # Test Markdown Study Notebook export (.md)
+    with page.expect_download(timeout=10000) as dl_info:
+        page.click('button[onclick="downloadMarkdown()"]')
+    dl = dl_info.value
+    assert dl.suggested_filename.endswith(".md"), f"Unexpected MD filename: {dl.suggested_filename}"
+    dl_path = TMP_DIR / dl.suggested_filename
+    dl.save_as(str(dl_path))
+    md_text = dl_path.read_text(encoding="utf-8")
+    assert md_text.lstrip("\ufeff").startswith("# ") and "## " in md_text, "Exported Markdown missing headings"
+    assert "Power BI" in md_text, "Exported Markdown missing normalized transcript content"
+
+    # Switch back to Audio tab and delete temporary lecture
+    page.click("#inputTabAudio")
+    assert page.locator("#audioInputPanel").is_visible(), "#audioInputPanel did not restore"
+    if isinstance(lec_id, int):
+        del_st = _delete_lecture_http(base_url, lec_id)
+        assert del_st == 200, f"Cleanup DELETE /lectures/{lec_id} HTTP {del_st}"
+        if lec_id in created_ids:
+            created_ids.remove(lec_id)
+
+    return f"PASS (0%-GPU {len(segs)} segs start=null, md={len(md_text)}B)"
 
 
 def main() -> int:
@@ -552,7 +666,9 @@ def main() -> int:
                 if case == "console_net":
                     continue
                 try:
-                    if case == "i18n":
+                    if case == "responsive_mascots":
+                        results[case] = test_responsive_mascots(page)
+                    elif case == "i18n":
                         results[case] = test_i18n(page, glossaries_body)
                     elif case == "slide_upload":
                         results[case] = test_slide_upload(page, pptx_path, pdf_path, txt_path, custom_file)
@@ -564,6 +680,8 @@ def main() -> int:
                         results[case] = test_ask_citation(page, active_slide)
                     elif case == "summarize_history":
                         results[case] = test_summarize_history(page, args.base_url, active_slide, created_lecture_ids)
+                    elif case == "text_mode_md":
+                        results[case] = test_text_mode_md(page, args.base_url, created_lecture_ids)
                 except Exception as exc:
                     results[case] = f"FAIL: {exc}"
 

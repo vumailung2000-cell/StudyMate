@@ -20,12 +20,14 @@
    - **第二層（Controlled Proofreading）：** 補上台灣繁體中文標點符號，並經嚴格比對驗證（`validate_correction`）僅修正同音誤辨與術語錯誤，保留中英轉換（code-switching）英文詞彙且不改寫已正確通順之原句。
    - **第三層（Contextual Terminology）：** 從逐字稿中提取並驗證實際出現之專業術語（`add_extracted_term`），提供繁體標準詞、漢語拼音、英文對照、越文詞義及貼合課堂語境之白話解說。
 3. **完整 Web App 學習介面（`/ui` — `app/static/index.html`，Dark Emerald 三欄式介面，支援 `vi / en / zh-TW` 三語切換）：**
-   - **三語即時切換與 AI 透明提示：** 完整同步 `110` 組介面語系鍵（`UI_I18N`），支援 **繁體中文（`zh-TW`）**、**Tiếng Việt（`vi`）** 與 **English（`en`）**，並於 AI 問答與摘要區下方常駐三語提醒（`ai.disclaimer`）引導學生對照原課程逐字稿與投影片。
+   - **三語即時切換與 AI 透明提示：** 完整同步 `162` 組介面語系鍵（`UI_I18N`），支援 **繁體中文（`zh-TW`）**、**Tiếng Việt（`vi`）** 與 **English（`en`）**，保留學術守宮吉祥物與 Dark Emerald 識別色；配備右下角自動消失 Toast 通知、自訂確認視窗（`#confirmModal`）、防連點鎖定、側邊抽屜微光 Skeleton 載入與 AI 透明提醒（`ai.disclaimer`）。
+   - **多元輸入模式（音訊／瀏覽器即時錄音／0% GPU 純文字筆記）：** 左欄支援「音訊檔案」與「貼上文字」雙分頁切換；音訊分頁內建瀏覽器原生 `MediaRecorder` 麥克風錄音（`#btnMicRecord`，自動封裝 `.webm`）；純文字模式自動分句（保留 `start=null, end=null` 絕不捏造時間戳）直通 `POST /enhance`，無需 GPU 即可秒速校對並提取術語。
+   - **專注模式與學習快捷鍵：** 標題列支援收合／展開左側欄（`#btnToggleSidebar`，自動記憶於 `localStorage`），並內建不干擾輸入框的安全快捷鍵（`Space` 播放／暫停、`←`/`→` 倒轉／快轉 5 秒、`/` 搜尋逐字稿、`?` 快捷鍵指南、`Esc` 關閉視窗）。
    - **動態專業領域詞典選擇器（`GET /glossaries`）：** 自動載入領域詞典清單（`powerbi`、`database`、`auto`）並透過 `glossary_id` 直接串接 `POST /enhance`。
    - **課程投影片上傳與 Slide RAG（`POST /slides/parse`）：** 支援 `.pdf` 與 `.pptx`（`app/slide_parser.py`），自動擷取各頁內容與專業關鍵字，強化 `/enhance` 與 `/ask` 語境，持久儲存於 SQLite（`slide_pages_json`、`slide_keywords_json`），並提供頁內快速預覽。
    - **多輪語境式 AI 問答與純 Python RRF RAG（`POST /ask`）：** 支援最多 6 輪連續追問歷史（`history`），於長課程（`> 60` 段）採用純 Python **BM25-like + Char n-gram + RRF（$k=60$）** 重疊視窗檢索並完整保留各原始段落 `[MM:SS]` 時間戳記；融合三方知識源（逐字稿 + 跨語言 Slide RAG + 課程術語表）並落實三語防幻覺規範，提供 `[MM:SS]` 與 `[Slide N]` 可點擊引用、延伸提問建議按鈕（`suggested_questions`）、Markdown／程式碼／公式排版、一鍵**複製**與**清除對話**。
-   - **高流暢度互動逐字稿與 Bloom 複習閃卡：** 預先編譯術語 `Map`/`RegExp` 快取（`getCompiledTermMatcher`）避免長課重複編譯；`timeupdate` 改採二分搜尋（`findSegmentIndexAtTime`）結合 `requestAnimationFrame` 僅於段落切換時更新 `.seg-active`；支援跨語言關鍵字篩選與 `<mark>` 高亮、第一／二層切換、單次生成結構化**重點摘要與 Bloom 認知層次複習閃卡**（`POST /summarize`，`temperature=0.3`，每面 ≤ 128 tokens），以及轉錄／校對秒數計時 `(Xs)`。
-   - **本機學習紀錄與匯出（`app/database.py`）：** SQLite（`data/studymate.db`）啟用 **WAL 模式**（`PRAGMA journal_mode=WAL; synchronous=NORMAL`）與 `(audio_sha256, pipeline_signature)` 複合索引，保存課程歷史紀錄（支援載入與確認刪除 `DELETE /lectures/{id}`）與累積專業詞彙本（`GET /glossary`、匯出 `CSV`）；支援匯出 `TXT`、`SRT`、`JSON`，並可透過 Tailscale（`start_tailscale.ps1`）建立穩定 P2P 遠端存取。
+   - **高流暢度互動逐字稿與 3D 翻轉複習閃卡：** 預先編譯術語 `Map`/`RegExp` 快取（`getCompiledTermMatcher`）避免長課重複編譯；`timeupdate` 改採二分搜尋（`findSegmentIndexAtTime`）結合 `requestAnimationFrame` 僅於段落切換時更新 `.seg-active`；支援跨語言關鍵字篩選與 `<mark>` 高亮、第一／二層切換、單次生成結構化**重點摘要與 Bloom 認知層次 3D 互動翻轉閃卡**（`POST /summarize`，`temperature=0.3`，支援點擊翻面、上／下一張、進度計數、標記「已掌握」及清單模式切換），以及轉錄／校對秒數計時 `(Xs)`。
+   - **本機學習紀錄與匯出（`app/database.py`）：** SQLite（`data/studymate.db`）啟用 **WAL 模式**（`PRAGMA journal_mode=WAL; synchronous=NORMAL`）與 `(audio_sha256, pipeline_signature)` 複合索引，保存課程歷史紀錄（支援載入與自訂彈窗確認刪除 `DELETE /lectures/{id}`）與累積專業詞彙本（`GET /glossary`、匯出 `CSV`）；支援匯出 `TXT`、`SRT`、`JSON` 與 **Notion／Obsidian 相容 Markdown 複習筆記（`.md`）**，並可透過 Tailscale（`start_tailscale.ps1`）建立穩定 P2P 遠端存取。
 4. **量化評估與跨領域語料自動化管線：**
    - `scripts/evaluate_cer.py`：針對第一層與第二層逐字稿量化計算 **CER**、**MER（Mixed Error Rate，中文字元＋英數詞彙混合錯誤率）**、**KER（Keyword Error Rate）**、**RERR**（依循 Zhang et al., *IEEE Access*, 2026）、**標點符號 Recall / F1** 與 **Domain Term Accuracy**，並輸出 Markdown 與 CSV 報表。
    - `scripts/generate_domain_corpus.py` 與 `scripts/run_domain_eval.py`：以 LLM + `edge-tts` 自動生成冷啟動（cold-start）專業領域測試語料並執行端到端量化評估。
@@ -68,8 +70,8 @@
 
 | 測試項目 | 工具與驗證範圍 | 驗證結果 |
 | :--- | :--- | :---: |
-| **單元與整合測試**（`tests/`） | SQLite WAL／SHA-256 與第二層快取、多輪 `503` 退避與自動拆批、`thinking_level`、純 Python RRF RAG、MER 指標、Slide 解析器、詞典 API、多輪問答、跨領域語料生成 | **64 / 64 PASS** |
-| **Playwright 真實瀏覽器 E2E 測試**（`scripts/e2e_smoke.py`） | `i18n`（三語與 `#glossarySelect`）、`slide_upload`（`.pdf`/`.pptx`/`.txt`）、`transcript_search`（`<mark>`）、`enhance`、`ask_citation`（2 輪追問 + 建議提問 + 複製 + 清除對話）、`summarize_history`、`console_net` | **7 / 7 PASS**<br>（`0` Console / HTTP `500`/`422` 錯誤） |
+| **單元與整合測試**（`tests/`） | SQLite WAL／SHA-256 與第二層快取、多輪 `503` 退避與自動拆批、`thinking_level`、純 Python RRF RAG、MER 指標、Slide 解析器、詞典 API、多輪問答、0% GPU 純文字無時間戳模式、跨領域語料生成 | **65 / 65 PASS** |
+| **Playwright 真實瀏覽器 E2E 測試**（`scripts/e2e_smoke.py`） | `responsive_mascots`（`1440×900` 與 `390×844` 無橫向溢出 + 3 張吉祥物圖片載入）、`i18n`（三語、Favicon、`ai.disclaimer`、`#glossarySelect`）、`slide_upload`、`transcript_search`、`enhance`、`ask_citation`、`summarize_history`（3D 閃卡 + 專注模式 + `#confirmModal` + Toast）、`text_mode_md`（0% GPU + `.md` 匯出）、`console_net` | **9 / 9 PASS**<br>（`0` Console / HTTP `500`/`422` 錯誤） |
 
 ---
 
@@ -84,7 +86,7 @@ Copy-Item .env.example .env
 # 學習介面網址：http://127.0.0.1:8000/ui
 # 系統健康檢查：http://127.0.0.1:8000/health
 
-# 2. 執行完整單元與整合測試（64/64 PASS）
+# 2. 執行完整單元與整合測試（65/65 PASS）
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 
 # 3. 執行 Playwright 真實瀏覽器 E2E 驗收測試（需先啟動 port 8000 伺服器）
