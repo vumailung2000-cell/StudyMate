@@ -15,6 +15,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from opencc import OpenCC
 
 from app.database import (
+    delete_lecture,
     export_glossary_csv,
     get_lecture,
     init_db,
@@ -71,6 +72,10 @@ class DatabaseUnitTests(unittest.TestCase):
         assert reloaded is not None
         self.assertEqual(reloaded["title"], "Bài 1: Power BI")
         self.assertEqual(reloaded["enhanced"]["layer2_clean_text"], "今天介紹 Power BI 資料表。")
+
+        self.assertTrue(delete_lecture(lec_id, db_path=self.db_path))
+        self.assertIsNone(get_lecture(lec_id, db_path=self.db_path))
+        self.assertFalse(delete_lecture(lec_id, db_path=self.db_path))
 
     def test_glossary_accumulation_and_csv_export(self) -> None:
         segs = [{"text_clean": "檢查表格四周不要有任何的合併儲存格。"}]

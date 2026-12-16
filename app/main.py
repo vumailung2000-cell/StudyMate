@@ -56,6 +56,7 @@ from app.config import (
     OPENCC_CONFIG,
 )
 from app.database import (
+    delete_lecture,
     export_glossary_csv,
     get_lecture,
     init_db,
@@ -454,6 +455,8 @@ from app.llm_postprocess import (
     answer_lecture_question,
     enhance_transcript,
     generate_study_summary,
+    list_available_glossaries,
+    resolve_glossary_path,
 )
 from app.slide_parser import (
     extract_keywords_from_slides,
@@ -472,6 +475,7 @@ class EnhanceRequest(BaseModel):
     lecture_id: Optional[int] = None
     file_name: Optional[str] = None
     title: Optional[str] = None
+    glossary_id: Optional[str] = "powerbi"
 
 
 class AskRequest(BaseModel):
@@ -479,6 +483,8 @@ class AskRequest(BaseModel):
     lecture_id: Optional[int] = None
     segments: Optional[list[dict[str, Any]]] = None
     slide_pages: Optional[list[dict[str, Any]]] = None
+    terms: Optional[list[dict[str, Any]]] = None
+    history: Optional[list[dict[str, str]]] = None
     course_name: str = "商業智慧與 Power BI（資料視覺化）"
     ui_lang: str = "vi"
 
@@ -561,15 +567,31 @@ def parse_slides(file: UploadFile = File(...)):
     }
 
 
+@app.get("/glossaries")
+def get_available_glossaries():
+    """List available domain glossary files (data/glossary_*.json) plus 'auto' mode."""
+    return {"glossaries": list_available_glossaries()}
+
+
 @app.post("/enhance")
 def enhance_lecture(req: EnhanceRequest):
+    gid = (req.glossary_id or "powerbi").strip().lower()
+    enhance_kwargs: dict[str, Any] = {
+        "segments": req.segments,
+        "course_name": req.course_name,
+        "extra_keywords": req.extra_keywords,
+        "slide_keywords": req.slide_keywords,
+    }
+    if gid != "powerbi":
+        try:
+            enhance_kwargs["glossary_path"] = resolve_glossary_path(gid)
+        except ValueError as ve:
+            raise HTTPException(status_code=400, detail=str(ve))
+        except FileNotFoundError as fe:
+            raise HTTPException(status_code=404, detail=str(fe))
+
     try:
-        enhanced = enhance_transcript(
-            segments=req.segments,
-            course_name=req.course_name,
-            extra_keywords=req.extra_keywords,
-            slide_keywords=req.slide_keywords,
-        )
+        enhanced = enhance_transcript(**enhance_kwargs)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -625,6 +647,13 @@ def get_lecture_detail(lecture_id: int):
     return record
 
 
+@app.delete("/lectures/{lecture_id}")
+def remove_lecture(lecture_id: int):
+    if not delete_lecture(lecture_id):
+        raise HTTPException(status_code=404, detail=f"Lecture #{lecture_id} not found.")
+    return {"deleted": True, "id": lecture_id}
+
+
 @app.get("/glossary")
 def get_accumulated_glossary():
     return {"terms": list_glossary()}
@@ -644,9 +673,10 @@ def download_glossary_csv():
 def ask_lecture(req: AskRequest):
     if not (req.question or "").strip():
         raise HTTPException(status_code=400, detail="Question must not be empty.")
-    segs, _, course = _resolve_lecture_context(
+    segs, resolved_terms, course = _resolve_lecture_context(
         req.lecture_id,
         req.segments,
+        terms=req.terms,
         default_course=req.course_name,
     )
     resolved_slides = req.slide_pages
@@ -654,14 +684,19 @@ def ask_lecture(req: AskRequest):
         record = get_lecture(req.lecture_id)
         if record:
             resolved_slides = record.get("slide_pages") or None
+    ask_kwargs: dict[str, Any] = {
+        "segments": segs,
+        "question": req.question,
+        "course_name": course,
+        "ui_lang": req.ui_lang,
+        "slide_pages": resolved_slides,
+    }
+    if req.history:
+        ask_kwargs["history"] = req.history
+    if resolved_terms:
+        ask_kwargs["terms"] = resolved_terms
     try:
-        return answer_lecture_question(
-            segments=segs,
-            question=req.question,
-            course_name=course,
-            ui_lang=req.ui_lang,
-            slide_pages=resolved_slides,
-        )
+        return answer_lecture_question(**ask_kwargs)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:

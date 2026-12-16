@@ -87,6 +87,25 @@
       background: rgba(52, 211, 153, 0.32);
       color: #ecfdf5;
     }
+    .seg-active {
+      border-color: rgba(74, 222, 128, 0.88) !important;
+      background: linear-gradient(180deg, rgba(38, 82, 66, 0.96) 0%, rgba(27, 60, 48, 0.98) 100%) !important;
+      box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.42), 0 8px 22px rgba(16, 185, 129, 0.22) !important;
+    }
+    @keyframes qaDotBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    .qa-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #4ade80;
+      animation: qaDotBounce 1.2s infinite ease-in-out both;
+    }
+    .qa-dot:nth-child(2) { animation-delay: 0.16s; }
+    .qa-dot:nth-child(3) { animation-delay: 0.32s; }
     .speech-bubble {
       background: radial-gradient(circle at 30% 25%, #6ee7a8 0%, #34b377 65%, #238c5b 100%);
       border: 2px solid rgba(209, 250, 229, 0.72);
@@ -226,6 +245,17 @@
         <span data-i18n="action.step1_asr">1. Nhận diện giọng nói</span>
       </button>
 
+      <!-- Domain Glossary Selector Card -->
+      <div class="forest-card rounded-2xl p-3.5">
+        <label for="glossarySelect" class="block text-xs font-semibold text-emerald-50 mb-2" data-i18n="glossary.select_label">
+          Từ điển chuyên ngành môn học
+        </label>
+        <select id="glossarySelect" onchange="handleGlossaryChange(this.value)" class="w-full text-xs p-2.5 rounded-xl bg-[#152a22] text-emerald-50 border border-emerald-400/25 focus:outline-none focus:border-emerald-400/70 cursor-pointer">
+          <option value="powerbi">商業智慧與 Power BI</option>
+          <option value="auto">Auto</option>
+        </select>
+      </div>
+
       <!-- Extra Slide Keywords Card -->
       <div class="forest-card rounded-2xl p-3.5">
         <label for="extraKw" class="block text-xs font-semibold text-emerald-50 mb-2" data-i18n="keywords.label">
@@ -301,9 +331,9 @@
           </button>
         </div>
 
-        <!-- Layer Tabs + Summary/Flashcards Trigger -->
+        <!-- Layer Tabs + Quick Keyword Search + Summary/Flashcards Trigger -->
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="inline-flex rounded-xl bg-[#12241e] border border-emerald-400/20 p-1 text-xs">
+          <div class="inline-flex rounded-xl bg-[#12241e] border border-emerald-400/20 p-1 text-xs shrink-0">
             <button id="tabLayer2" type="button" onclick="switchLayer(2)" class="px-3.5 py-1.5 rounded-lg font-semibold pill-active transition" data-i18n="layer.clean">
               Lớp 2: Đã chuẩn hóa
             </button>
@@ -312,7 +342,16 @@
             </button>
           </div>
 
-          <button id="btnSummarize" type="button" onclick="runSummary()" class="btn-forest px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5">
+          <div class="relative flex-1 min-w-[170px]">
+            <svg class="w-3.5 h-3.5 text-[#729386] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" stroke-linejoin="round" d="M20 20l-3.5-3.5"/></svg>
+            <input id="transcriptSearchInput" type="text" oninput="handleTranscriptSearch(this.value)" data-i18n-placeholder="transcript.search_placeholder" placeholder="Tìm nhanh từ khóa trong phụ đề..." class="select-text w-full text-xs pl-8 pr-16 py-1.5 rounded-xl bg-[#12241e] text-emerald-50 placeholder-[#729386] border border-emerald-400/20 focus:outline-none focus:border-emerald-400/70 transition" />
+            <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              <span id="transcriptSearchCount" class="hidden text-[10px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-1.5 py-0.5 rounded"></span>
+              <button id="btnClearTranscriptSearch" type="button" onclick="clearTranscriptSearch()" class="hidden text-xs text-[#9cb8ad] hover:text-emerald-200 px-1 leading-none" aria-label="Clear search">✕</button>
+            </div>
+          </div>
+
+          <button id="btnSummarize" type="button" onclick="runSummary()" class="btn-forest px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
             <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
             <span data-i18n="summary.btn_generate">Tóm tắt &amp; Thẻ ôn tập</span>
           </button>
@@ -351,6 +390,13 @@
 
       <!-- Tab 3: Contextual Lecture Q&A -->
       <div id="panelQa" class="hidden flex-1 flex flex-col lg:overflow-hidden select-text">
+        <div class="px-4 py-2 border-b border-emerald-400/10 bg-[#152b23]/80 flex items-center justify-between gap-2 shrink-0">
+          <span class="text-[11px] text-[#8aa89c]" data-i18n="qa.input_hint">Nhấn Enter để gửi • Shift + Enter để xuống dòng</span>
+          <button id="btnClearQa" type="button" onclick="clearQaHistory()" class="text-[11px] font-semibold text-[#9cb8ad] hover:text-rose-300 px-2 py-0.5 rounded-lg bg-[#12241e] hover:bg-rose-500/15 border border-emerald-400/20 hover:border-rose-400/35 transition inline-flex items-center gap-1">
+            <span aria-hidden="true">↺</span>
+            <span data-i18n="qa.clear_btn">Xóa hội thoại</span>
+          </button>
+        </div>
         <div id="qaMessages" class="flex-1 lg:overflow-y-auto p-4 space-y-3"></div>
         <div id="slidePreviewBox" class="hidden mx-3 mb-2 p-3 rounded-xl bg-[#13261f] border border-amber-400/35 text-xs space-y-1.5 shrink-0">
           <div class="flex items-center justify-between gap-2">
@@ -359,13 +405,9 @@
           </div>
           <div id="slidePreviewBody" class="text-[11.5px] text-[#d6ebe2] leading-relaxed whitespace-pre-wrap max-h-40 overflow-y-auto pr-1"></div>
         </div>
-        <div class="p-3 border-t border-emerald-400/15 bg-[#142820] space-y-2 shrink-0">
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="prefillAndAsk('qa.sample_q1')" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-400/25 text-emerald-200 transition truncate max-w-full" data-i18n="qa.sample_q1"></button>
-            <button type="button" onclick="prefillAndAsk('qa.sample_q2')" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-400/25 text-emerald-200 transition truncate max-w-full" data-i18n="qa.sample_q2"></button>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="qaInput" type="text" onkeydown="if(event.key==='Enter'){askQuestion();}" data-i18n-placeholder="qa.placeholder" placeholder="Nhập câu hỏi về bài giảng..." class="select-text flex-1 text-xs px-3 py-2 rounded-xl bg-[#183128] text-emerald-50 placeholder-[#729386] border border-emerald-400/25 focus:outline-none focus:border-emerald-400/70" />
+        <div class="p-3 border-t border-emerald-400/15 bg-[#142820] shrink-0">
+          <div class="flex items-end gap-2">
+            <textarea id="qaInput" rows="1" oninput="autoResizeQaInput(this)" onkeydown="handleQaKeydown(event)" data-i18n-placeholder="qa.placeholder" placeholder="Nhập câu hỏi về bài giảng..." class="select-text flex-1 text-xs px-3 py-2 rounded-xl bg-[#183128] text-emerald-50 placeholder-[#729386] border border-emerald-400/25 focus:outline-none focus:border-emerald-400/70 resize-none max-h-24 leading-relaxed"></textarea>
             <button id="btnAskSend" type="button" onclick="askQuestion()" class="btn-neon px-3.5 py-2 rounded-xl text-xs font-bold shrink-0" data-i18n="qa.send">Gửi</button>
           </div>
         </div>
@@ -456,6 +498,7 @@ const UI_I18N = {
     "drawer.empty_glossary": "Chưa có thuật ngữ tích lũy nào.",
     "drawer.badge_ai_ready": "Đã chuẩn hóa AI",
     "drawer.badge_raw_only": "Chỉ ASR gốc",
+    "drawer.badge_has_slides": "📑 Có Slide",
     "drawer.example_prefix": "Ví dụ",
     "drawer.occurrences": "Xuất hiện {n} lần",
     "right.qa_tab": "Hỏi đáp AI",
@@ -487,7 +530,23 @@ const UI_I18N = {
     "slides.preview_title": "Nội dung Slide {n}",
     "slides.preview_not_found": "Không tìm thấy nội dung trang Slide {n}. Hãy nạp tệp slide ở cột trái.",
     "slides.preview_empty": "(Trang slide này không có văn bản)",
-    "status.slides_loaded": "Đã nạp Slide: {pages} trang, trích xuất {keywords} thuật ngữ chuyên ngành."
+    "status.slides_loaded": "Đã nạp Slide: {pages} trang, trích xuất {keywords} thuật ngữ chuyên ngành.",
+    "glossary.select_label": "Từ điển chuyên ngành môn học",
+    "glossary.term_count_suffix": "{n} thuật ngữ",
+    "glossary.auto_option": "✨ Tự động theo Slide & từ khóa",
+    "glossary.default_powerbi": "商業智慧與 Power BI",
+    "transcript.search_placeholder": "Tìm nhanh từ khóa trong phụ đề...",
+    "transcript.search_no_match": "Không tìm thấy đoạn phụ đề nào khớp với từ khóa.",
+    "transcript.search_clear": "Xóa bộ lọc",
+    "qa.clear_btn": "Xóa hội thoại",
+    "qa.suggested_label": "Gợi ý hỏi tiếp:",
+    "qa.starter_label": "Câu hỏi gợi ý nhanh:",
+    "qa.sample_q3": "Tóm tắt các khái niệm cốt lõi nhất trong bài giảng này?",
+    "qa.sample_slide_q": "Nội dung chính trên Slide liên quan thế nào tới lời giảng?",
+    "qa.sample_term_q": "Giải thích chi tiết thuật ngữ {term} và cho ví dụ trong bài?",
+    "qa.copy_btn": "Sao chép",
+    "qa.copied_btn": "Đã chép",
+    "qa.input_hint": "Nhấn Enter để gửi • Shift + Enter để xuống dòng"
   },
   "en": {
     "app.page_title": "StudyMate — Chinese EMI/专业 Course Learning Assistant",
@@ -548,6 +607,7 @@ const UI_I18N = {
     "drawer.empty_glossary": "No accumulated glossary terms yet.",
     "drawer.badge_ai_ready": "AI Normalized",
     "drawer.badge_raw_only": "Raw ASR Only",
+    "drawer.badge_has_slides": "📑 Slides",
     "drawer.example_prefix": "Example",
     "drawer.occurrences": "Seen {n}×",
     "right.qa_tab": "AI Q&A",
@@ -579,7 +639,23 @@ const UI_I18N = {
     "slides.preview_title": "Slide {n} Content",
     "slides.preview_not_found": "Slide {n} content not found. Please upload the slide file on the left.",
     "slides.preview_empty": "(No text extracted on this slide)",
-    "status.slides_loaded": "Loaded slides: {pages} pages, extracted {keywords} domain keywords."
+    "status.slides_loaded": "Loaded slides: {pages} pages, extracted {keywords} domain keywords.",
+    "glossary.select_label": "Course Domain Glossary",
+    "glossary.term_count_suffix": "{n} terms",
+    "glossary.auto_option": "✨ Auto (Slides & Custom Keywords)",
+    "glossary.default_powerbi": "商業智慧與 Power BI",
+    "transcript.search_placeholder": "Quick filter subtitles by keyword...",
+    "transcript.search_no_match": "No subtitle segments match your search keyword.",
+    "transcript.search_clear": "Clear filter",
+    "qa.clear_btn": "Clear chat",
+    "qa.suggested_label": "Suggested follow-ups:",
+    "qa.starter_label": "Quick starter questions:",
+    "qa.sample_q3": "What are the most important core concepts in this lecture?",
+    "qa.sample_slide_q": "How do the key points on the slides connect to the lecture?",
+    "qa.sample_term_q": "Explain the term {term} in detail with examples from the lecture?",
+    "qa.copy_btn": "Copy",
+    "qa.copied_btn": "Copied",
+    "qa.input_hint": "Press Enter to send • Shift + Enter for new line"
   },
   "zh-TW": {
     "app.page_title": "StudyMate — 中文專業課程學習輔助系統",
@@ -640,6 +716,7 @@ const UI_I18N = {
     "drawer.empty_glossary": "目前尚無累積的專業術語。",
     "drawer.badge_ai_ready": "已完成 AI 校對",
     "drawer.badge_raw_only": "僅原始 ASR",
+    "drawer.badge_has_slides": "📑 含投影片",
     "drawer.example_prefix": "例句",
     "drawer.occurrences": "出現 {n} 次",
     "right.qa_tab": "AI 問答",
@@ -671,7 +748,23 @@ const UI_I18N = {
     "slides.preview_title": "第 {n} 頁投影片內容",
     "slides.preview_not_found": "找不到第 {n} 頁投影片內容，請先於左側上傳投影片檔案。",
     "slides.preview_empty": "（此頁投影片無擷取文字）",
-    "status.slides_loaded": "已載入投影片：共 {pages} 頁，擷取 {keywords} 個專業術語。"
+    "status.slides_loaded": "已載入投影片：共 {pages} 頁，擷取 {keywords} 個專業術語。",
+    "glossary.select_label": "課程專業領域詞典",
+    "glossary.term_count_suffix": "{n} 個術語",
+    "glossary.auto_option": "✨ 自動模式（依投影片與補充關鍵字）",
+    "glossary.default_powerbi": "商業智慧與 Power BI",
+    "transcript.search_placeholder": "快速搜尋逐字稿關鍵字...",
+    "transcript.search_no_match": "找不到符合此關鍵字的逐字稿段落。",
+    "transcript.search_clear": "清除篩選",
+    "qa.clear_btn": "清除對話",
+    "qa.suggested_label": "建議延伸提問：",
+    "qa.starter_label": "快速提問建議：",
+    "qa.sample_q3": "請整理這堂課最核心的專業概念有哪些？",
+    "qa.sample_slide_q": "投影片上的重點與老師口頭講解如何對應？",
+    "qa.sample_term_q": "請詳細解釋「{term}」並舉出課堂中的例子？",
+    "qa.copy_btn": "複製",
+    "qa.copied_btn": "已複製",
+    "qa.input_hint": "按 Enter 發送 • Shift + Enter 換行"
   }
 };
 
@@ -706,6 +799,11 @@ let slideKeywords = [];
 let slideFileName = "";
 let slideLoading = false;
 let activeSlidePreviewPage = null;
+let availableGlossaries = [];
+let selectedGlossaryId = "powerbi";
+let transcriptSearchQuery = "";
+let activeSegmentIdx = -1;
+let copiedMsgIdx = -1;
 
 function safeGetLang() {
   try {
@@ -891,9 +989,50 @@ function seekTo(sec) {
   }
   if (Number.isFinite(timeSec)) {
     p.currentTime = Math.max(0, timeSec);
+    syncActiveSubtitleSegment(p.currentTime, true);
     const pr = p.play();
     if (pr && typeof pr.catch === 'function') pr.catch(() => {});
   }
+}
+
+async function loadGlossaries() {
+  try {
+    const res = await fetch('/glossaries');
+    if (res.ok) {
+      const payload = await res.json();
+      if (Array.isArray(payload.glossaries) && payload.glossaries.length) {
+        availableGlossaries = payload.glossaries;
+      }
+    }
+  } catch (_) {}
+  renderGlossarySelect();
+}
+
+function renderGlossarySelect() {
+  const sel = document.getElementById('glossarySelect');
+  if (!sel) return;
+  const list = availableGlossaries.length
+    ? availableGlossaries
+    : [
+        { id: 'powerbi', course_name: t('glossary.default_powerbi'), term_count: 20 },
+        { id: 'auto', course_name: '', term_count: 0 }
+      ];
+  if (!list.some(g => g.id === selectedGlossaryId)) {
+    selectedGlossaryId = list[0].id;
+  }
+  sel.innerHTML = list.map(g => {
+    const label = g.id === 'auto'
+      ? t('glossary.auto_option')
+      : `${g.course_name} (${t('glossary.term_count_suffix', { n: Number(g.term_count) || 0 })})`;
+    const isSel = g.id === selectedGlossaryId ? ' selected' : '';
+    return `<option value="${esc(g.id)}"${isSel}>${esc(label)}</option>`;
+  }).join('');
+  sel.value = selectedGlossaryId;
+}
+
+function handleGlossaryChange(val) {
+  selectedGlossaryId = val || 'powerbi';
+  if (!qaHistory.length) renderQaMessages();
 }
 
 function switchLayer(layer) {
@@ -987,22 +1126,138 @@ function renderEmptyCenter() {
     </div>`;
 }
 
+function highlightSearchInHtml(htmlStr, query) {
+  const q = String(query || '').trim();
+  if (!q) return htmlStr;
+  const escapedQ = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rx = new RegExp(`(${escapedQ})`, 'gi');
+  return htmlStr.split(/(<[^>]+>)/g).map((chunk, i) => {
+    if (i % 2 === 1) return chunk;
+    return chunk.replace(rx, '<mark class="bg-amber-400/30 text-amber-100 rounded px-0.5">$1</mark>');
+  }).join('');
+}
+
+function handleTranscriptSearch(val) {
+  transcriptSearchQuery = String(val || '');
+  renderTranscript();
+}
+
+function clearTranscriptSearch() {
+  transcriptSearchQuery = "";
+  const input = document.getElementById('transcriptSearchInput');
+  if (input) input.value = "";
+  renderTranscript();
+}
+
+function syncActiveSubtitleSegment(currentTimeSec, autoScroll = true) {
+  const segs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : []);
+  if (!segs || !segs.length) return;
+  const tSec = Number(currentTimeSec);
+  if (!Number.isFinite(tSec)) return;
+
+  let foundIdx = -1;
+  for (let i = 0; i < segs.length; i++) {
+    const st = Number(segs[i].start) || 0;
+    const en = Number(segs[i].end) || st;
+    if (tSec >= st && tSec <= en + 0.15) {
+      foundIdx = i;
+      break;
+    }
+  }
+  if (foundIdx === activeSegmentIdx) return;
+
+  if (activeSegmentIdx >= 0) {
+    const prevEl = document.getElementById(`seg-card-${activeSegmentIdx}`);
+    if (prevEl) prevEl.classList.remove('seg-active');
+  }
+  activeSegmentIdx = foundIdx;
+  if (activeSegmentIdx >= 0) {
+    const nextEl = document.getElementById(`seg-card-${activeSegmentIdx}`);
+    if (nextEl) {
+      nextEl.classList.add('seg-active');
+      const container = document.getElementById('transcriptArea');
+      if (autoScroll && container) {
+        const cRect = container.getBoundingClientRect();
+        const eRect = nextEl.getBoundingClientRect();
+        if (eRect.top < cRect.top + 12 || eRect.bottom > cRect.bottom - 12) {
+          nextEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+  }
+}
+
 function renderTranscript() {
   const box = document.getElementById('transcriptArea');
+  const countBadge = document.getElementById('transcriptSearchCount');
+  const clearBtn = document.getElementById('btnClearTranscriptSearch');
   const segs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : []);
+
+  const qTrim = transcriptSearchQuery.trim();
+  if (clearBtn) clearBtn.classList.toggle('hidden', !qTrim);
+
   if (!segs || !segs.length) {
+    if (countBadge) countBadge.classList.add('hidden');
     box.innerHTML = renderEmptyCenter();
     return;
   }
 
-  box.innerHTML = segs.map(s => {
+  const qLow = qTrim.toLowerCase();
+  const matchedTermForms = [];
+  if (qLow && aiData && Array.isArray(aiData.terms)) {
+    aiData.terms.forEach(termObj => {
+      const hay = [
+        termObj.term_zh,
+        termObj.term_en,
+        termObj.pinyin,
+        termObj.meaning_vi,
+        ...(Array.isArray(termObj.term_originals) ? termObj.term_originals : [])
+      ].map(x => String(x || '').toLowerCase());
+      if (hay.some(x => x && x.includes(qLow))) {
+        if (termObj.term_zh) matchedTermForms.push(String(termObj.term_zh).toLowerCase());
+        (termObj.term_originals || []).forEach(o => {
+          if (o) matchedTermForms.push(String(o).toLowerCase());
+        });
+      }
+    });
+  }
+
+  const indexed = segs.map((s, origIdx) => ({ s, origIdx })).filter(({ s }) => {
+    if (!qLow) return true;
+    const rawLow = String(s.text_raw || s.text || '').toLowerCase();
+    const cleanLow = String(s.text_clean || rawLow).toLowerCase();
+    if (rawLow.includes(qLow) || cleanLow.includes(qLow)) return true;
+    return matchedTermForms.some(f => cleanLow.includes(f) || rawLow.includes(f));
+  });
+
+  if (countBadge) {
+    if (qTrim) {
+      countBadge.textContent = `${indexed.length}/${segs.length}`;
+      countBadge.classList.remove('hidden');
+    } else {
+      countBadge.classList.add('hidden');
+    }
+  }
+
+  if (!indexed.length) {
+    box.innerHTML = `
+      <div class="forest-card rounded-2xl p-6 text-center space-y-2.5 my-4">
+        <p class="text-xs text-[#9cb8ad]">${esc(t('transcript.search_no_match'))}</p>
+        <button type="button" onclick="clearTranscriptSearch()" class="btn-forest px-3 py-1.5 rounded-lg text-xs font-semibold">${esc(t('transcript.search_clear'))}</button>
+      </div>`;
+    return;
+  }
+
+  box.innerHTML = indexed.map(({ s, origIdx }) => {
     const raw = s.text_raw || s.text || '';
     const clean = s.text_clean || raw;
-    const content = (currentLayer === 2 && aiData)
+    let content = (currentLayer === 2 && aiData)
       ? highlightTerms(clean)
       : `<span class="text-[#d4e8df]">${esc(raw)}</span>`;
+    if (qTrim) content = highlightSearchInHtml(content, qTrim);
+    const activeCls = origIdx === activeSegmentIdx ? ' seg-active' : '';
     return `
-      <div class="forest-card p-3.5 rounded-xl hover:border-emerald-400/45 transition">
+      <div id="seg-card-${origIdx}" data-seg-idx="${origIdx}" data-start="${Number(s.start)}" data-end="${Number(s.end)}" class="forest-card p-3.5 rounded-xl hover:border-emerald-400/45 transition${activeCls}">
         <button type="button" onclick="seekTo(${Number(s.start)})" class="text-[11px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-0.5 rounded-md mb-1.5 hover:bg-emerald-500/30 transition">
           ▶ ${fmtPad(s.start)} - ${fmtPad(s.end)}
         </button>
@@ -1093,6 +1348,7 @@ function setLanguage(lang) {
   });
 
   document.getElementById('selectedFileLabel').textContent = selectedFileName || t('upload.no_file');
+  renderGlossarySelect();
   renderSlideStatus();
   renderSlidePreview();
   renderStatusBox();
@@ -1143,9 +1399,10 @@ async function handleSelectedSlide(file) {
     if (!res.ok) throw new Error(data.detail || 'Slide parse failed');
     slidePages = Array.isArray(data.pages) ? data.pages : [];
     slideKeywords = Array.isArray(data.keywords) ? data.keywords : [];
-    slideFileName = data.file_name || file.name;
+    slideFileName = data.filename || data.file_name || file.name;
     activeSlidePreviewPage = null;
     renderSlidePreview();
+    if (!qaHistory.length) renderQaMessages();
     setStatusI18n('status.slides_loaded', { pages: slidePages.length, keywords: slideKeywords.length });
   } catch (e) {
     setStatusI18n('status.error_prefix', null, e.message);
@@ -1165,6 +1422,7 @@ function clearSlides() {
   if (input) input.value = '';
   renderSlideStatus();
   renderSlidePreview();
+  if (!qaHistory.length) renderQaMessages();
 }
 
 function openSlidePreview(pageNum) {
@@ -1208,6 +1466,10 @@ function handleSelectedFile(file) {
   const p = document.getElementById('player');
   p.src = loadedAudioBlobUrl;
   p.playbackRate = SPEED_STEPS[speedIdx];
+  activeSegmentIdx = -1;
+  qaHistory = [];
+  copiedMsgIdx = -1;
+  renderQaMessages();
   extractWaveformPeaks(file);
 }
 
@@ -1238,6 +1500,8 @@ async function startASR() {
     currentLectureId = data.lecture_id || null;
     summaryData = null;
     qaHistory = [];
+    copiedMsgIdx = -1;
+    activeSegmentIdx = -1;
     metaMode = 'live';
     renderSummaryPanel();
     renderQaMessages();
@@ -1263,17 +1527,24 @@ async function runAI() {
   setStatusI18n('status.ai_running');
   try {
     const kw = document.getElementById('extraKw').value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean);
+    const selectedGlossaryVal = document.getElementById('glossarySelect').value;
+    const selectedGlossaryObj = availableGlossaries.find(g => g.id === selectedGlossaryVal);
+    const enhancePayload = {
+      segments: asrData.segments,
+      extra_keywords: kw,
+      slide_keywords: slideKeywords,
+      slide_pages: slidePages,
+      lecture_id: currentLectureId,
+      file_name: asrData.file_name || null,
+      glossary_id: document.getElementById('glossarySelect').value
+    };
+    if (selectedGlossaryObj && selectedGlossaryVal !== 'auto' && selectedGlossaryObj.course_name) {
+      enhancePayload.course_name = selectedGlossaryObj.course_name;
+    }
     const res = await fetch('/enhance', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        segments: asrData.segments,
-        extra_keywords: kw,
-        slide_keywords: slideKeywords,
-        slide_pages: slidePages,
-        lecture_id: currentLectureId,
-        file_name: asrData.file_name || null
-      })
+      body: JSON.stringify(enhancePayload)
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'AI post-process failed');
@@ -1281,6 +1552,7 @@ async function runAI() {
     if (data.lecture_id) currentLectureId = data.lecture_id;
     switchLayer(2);
     renderRightPanels();
+    if (!qaHistory.length) renderQaMessages();
     setStatusI18n('status.ai_done', {
       sec: data.processing_seconds,
       corrs: data.corrections.length,
@@ -1306,6 +1578,8 @@ async function loadDemo() {
     currentLectureId = null;
     summaryData = null;
     qaHistory = [];
+    copiedMsgIdx = -1;
+    activeSegmentIdx = -1;
     metaMode = 'demo';
     renderSummaryPanel();
     renderQaMessages();
@@ -1365,9 +1639,9 @@ function mmssToSec(tag) {
   return 0;
 }
 
-function formatAnswerWithCitations(text) {
-  const safe = esc(text);
-  return safe
+function applyInlineFormatting(lineHtml) {
+  return lineHtml
+    .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-emerald-200">$1</strong>')
     .replace(/\[(\d{1,2}:\d{2}(?::\d{2})?)\]/g, (_, ts) => {
       const sec = mmssToSec(ts);
       return `<button type="button" onclick="seekTo(${sec})" class="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 mx-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/35 transition">▶ ${ts}</button>`;
@@ -1378,32 +1652,239 @@ function formatAnswerWithCitations(text) {
     });
 }
 
+function formatAnswerWithCitations(text) {
+  let safe = esc(text || '');
+  const tokens = [];
+  const stash = html => {
+    const id = `@@SMTOK_${tokens.length}@@`;
+    tokens.push(html);
+    return id;
+  };
+
+  // 1. Fenced code / formula blocks
+  safe = safe.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, _lang, code) =>
+    stash(`<pre class="my-1.5 p-2.5 rounded-lg bg-[#0e1e18] border border-emerald-400/25 font-mono text-[11px] text-emerald-200 overflow-x-auto whitespace-pre-wrap"><code>${code.trim()}</code></pre>`)
+  );
+
+  // 2. Display math $$...$$ and inline code `...` and inline math $...$
+  safe = safe.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) =>
+    stash(`<div class="my-1.5 px-2.5 py-1.5 rounded-lg bg-[#0e1e18] border border-emerald-400/25 font-mono text-[11px] text-emerald-100 overflow-x-auto">${expr.trim()}</div>`)
+  );
+  safe = safe.replace(/`([^`\n]+)`/g, (_, code) =>
+    stash(`<code class="px-1.5 py-0.5 rounded bg-[#0e1e18] border border-emerald-400/25 font-mono text-[11px] text-emerald-200">${code}</code>`)
+  );
+  safe = safe.replace(/\$([^\s$][^$\n]{0,100}?[^\s$])\$/g, (full, expr) => {
+    if (!/[=+\-*/^_\\a-zA-Z]/.test(expr)) return full;
+    return stash(`<span class="px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/25 font-mono text-[11px] text-emerald-100">${expr}</span>`);
+  });
+
+  // 3. Structured lines (unordered lists, numbered lists, paragraphs)
+  const rawLines = safe.split(/\r?\n/);
+  const blocks = [];
+  let listType = null;
+  let listItems = [];
+
+  const flushList = () => {
+    if (!listType || !listItems.length) return;
+    const cls = listType === 'ul'
+      ? 'list-disc pl-4 space-y-1 my-1 text-emerald-50/95'
+      : 'list-decimal pl-4 space-y-1 my-1 text-emerald-50/95';
+    blocks.push(`<${listType} class="${cls}">${listItems.map(li => `<li>${li}</li>`).join('')}</${listType}>`);
+    listType = null;
+    listItems = [];
+  };
+
+  rawLines.forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushList();
+      return;
+    }
+    const ulMatch = trimmed.match(/^(?:[-*•])\s+(.+)$/);
+    if (ulMatch) {
+      if (listType !== 'ul') flushList();
+      listType = 'ul';
+      listItems.push(applyInlineFormatting(ulMatch[1]));
+      return;
+    }
+    const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
+    if (olMatch) {
+      if (listType !== 'ol') flushList();
+      listType = 'ol';
+      listItems.push(applyInlineFormatting(olMatch[1]));
+      return;
+    }
+    flushList();
+    blocks.push(`<p class="leading-relaxed">${applyInlineFormatting(trimmed)}</p>`);
+  });
+  flushList();
+
+  let html = blocks.join('');
+  tokens.forEach((tokHtml, idx) => {
+    html = html.split(`@@SMTOK_${idx}@@`).join(tokHtml);
+  });
+  return html;
+}
+
+function getDefaultStarterQuestions() {
+  const hasLecture = Boolean(currentLectureId || (asrData && asrData.segments && asrData.segments.length) || (aiData && aiData.segments && aiData.segments.length));
+  const isPowerBiContext = metaMode === 'demo' || (selectedGlossaryId === 'powerbi' && !slidePages.length && !(aiData && aiData.course_name && !String(aiData.course_name).includes('Power BI')));
+
+  if (!hasLecture && !slidePages.length) {
+    return isPowerBiContext ? [t('qa.sample_q1'), t('qa.sample_q2')] : [t('qa.sample_q3')];
+  }
+  if (isPowerBiContext && !slidePages.length) {
+    return [t('qa.sample_q1'), t('qa.sample_q2'), t('qa.sample_q3')];
+  }
+
+  const starters = [t('qa.sample_q3')];
+  if (slidePages.length) starters.push(t('qa.sample_slide_q'));
+  const terms = (aiData && Array.isArray(aiData.terms)) ? aiData.terms : [];
+  if (terms.length && terms[0].term_zh) {
+    starters.push(t('qa.sample_term_q', { term: terms[0].term_zh }));
+  }
+  if (starters.length < 3 && terms.length > 1 && terms[1].term_zh) {
+    starters.push(t('qa.sample_term_q', { term: terms[1].term_zh }));
+  }
+  return starters.slice(0, 3);
+}
+
+function renderSuggestionChips(questions, labelKey) {
+  if (!Array.isArray(questions) || !questions.length) return '';
+  const chips = questions.map(q => `
+    <button type="button" data-question="${esc(q)}" onclick="askSuggestedQuestion(this)" class="text-left text-[11px] px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-400/25 hover:border-emerald-400/55 text-emerald-200 transition leading-snug">
+      ✨ ${esc(q)}
+    </button>`).join('');
+  return `
+    <div class="pt-1 space-y-1.5">
+      <div class="text-[10.5px] font-semibold text-[#8aa89c]">${esc(t(labelKey))}</div>
+      <div class="flex flex-wrap gap-1.5">${chips}</div>
+    </div>`;
+}
+
 function renderQaMessages() {
   const box = document.getElementById('qaMessages');
+  const clearBtn = document.getElementById('btnClearQa');
   if (!box) return;
+  if (clearBtn) {
+    clearBtn.disabled = !qaHistory.length;
+    clearBtn.classList.toggle('opacity-45', !qaHistory.length);
+    clearBtn.classList.toggle('cursor-not-allowed', !qaHistory.length);
+  }
+
   if (!qaHistory.length) {
-    box.innerHTML = `<div class="min-h-[220px] flex items-center justify-center text-center px-4">
-      <p class="text-xs text-[#9cb8ad] leading-relaxed">${esc(t('qa.empty_hint'))}</p>
-    </div>`;
+    const starters = getDefaultStarterQuestions();
+    box.innerHTML = `
+      <div class="min-h-[220px] flex flex-col justify-center px-2 py-4 space-y-4">
+        <p class="text-xs text-[#9cb8ad] leading-relaxed text-center px-2">${esc(t('qa.empty_hint'))}</p>
+        ${renderSuggestionChips(starters, 'qa.starter_label')}
+      </div>`;
     return;
   }
-  box.innerHTML = qaHistory.map(msg => {
+
+  let lastAssistantIdx = -1;
+  for (let i = qaHistory.length - 1; i >= 0; i--) {
+    if (qaHistory[i].role === 'assistant' && !qaHistory[i].loading && !qaHistory[i].isError) {
+      lastAssistantIdx = i;
+      break;
+    }
+  }
+
+  box.innerHTML = qaHistory.map((msg, idx) => {
+    const content = String(msg.content ?? msg.text ?? '');
     if (msg.role === 'user') {
-      return `<div class="ml-6 p-2.5 rounded-xl bg-emerald-600/25 border border-emerald-400/30 text-xs text-emerald-50">${esc(msg.text)}</div>`;
+      return `<div class="ml-6 p-2.5 rounded-xl bg-emerald-600/25 border border-emerald-400/30 text-xs text-emerald-50 whitespace-pre-wrap leading-relaxed">${esc(content)}</div>`;
     }
     if (msg.loading) {
-      return `<div class="mr-4 p-2.5 rounded-xl forest-card text-xs text-emerald-300 animate-pulse">${esc(t('qa.thinking'))}</div>`;
+      return `
+        <div class="mr-4 p-3 rounded-xl forest-card text-xs text-emerald-300 inline-flex items-center gap-2.5">
+          <span class="inline-flex items-center gap-1"><span class="qa-dot"></span><span class="qa-dot"></span><span class="qa-dot"></span></span>
+          <span>${esc(t('qa.thinking'))}</span>
+        </div>`;
     }
-    return `<div class="mr-2 p-3 rounded-xl forest-card text-xs text-emerald-50 leading-relaxed space-y-1.5">
-      <div>${formatAnswerWithCitations(msg.text)}</div>
-    </div>`;
+    const isCopied = copiedMsgIdx === idx;
+    const copyLabel = isCopied ? `✓ ${t('qa.copied_btn')}` : t('qa.copy_btn');
+    const suggestionsHtml = (idx === lastAssistantIdx && Array.isArray(msg.suggested_questions) && msg.suggested_questions.length)
+      ? renderSuggestionChips(msg.suggested_questions, 'qa.suggested_label')
+      : '';
+    return `
+      <div class="space-y-2">
+        <div class="mr-2 p-3 rounded-xl forest-card text-xs text-emerald-50 space-y-2">
+          <div class="space-y-1.5">${formatAnswerWithCitations(content)}</div>
+          <div class="pt-1.5 border-t border-emerald-400/10 flex justify-end">
+            <button type="button" onclick="copyQaAnswer(${idx})" class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-[#132720] hover:bg-emerald-500/20 border border-emerald-400/20 text-[#9cb8ad] hover:text-emerald-200 transition inline-flex items-center gap-1">
+              <span>${isCopied ? '' : '📋'}</span>
+              <span>${esc(copyLabel)}</span>
+            </button>
+          </div>
+        </div>
+        ${suggestionsHtml}
+      </div>`;
   }).join('');
   box.scrollTop = box.scrollHeight;
+}
+
+function clearQaHistory() {
+  qaHistory = [];
+  copiedMsgIdx = -1;
+  renderQaMessages();
+}
+
+async function copyQaAnswer(idx) {
+  const msg = qaHistory[idx];
+  if (!msg) return;
+  const raw = String(msg.content ?? msg.text ?? '');
+  if (!raw) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(raw);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = raw;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    copiedMsgIdx = idx;
+    renderQaMessages();
+    setTimeout(() => {
+      if (copiedMsgIdx === idx) {
+        copiedMsgIdx = -1;
+        renderQaMessages();
+      }
+    }, 1500);
+  } catch (_) {}
+}
+
+function autoResizeQaInput(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 96) + 'px';
+}
+
+function handleQaKeydown(ev) {
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
+    ev.preventDefault();
+    askQuestion();
+  }
+}
+
+function askSuggestedQuestion(btnEl) {
+  const q = btnEl ? btnEl.getAttribute('data-question') : '';
+  if (!q) return;
+  const input = document.getElementById('qaInput');
+  if (input) {
+    input.value = q;
+    autoResizeQaInput(input);
+  }
+  askQuestion();
 }
 
 function prefillAndAsk(i18nKey) {
   const input = document.getElementById('qaInput');
   input.value = t(i18nKey);
+  autoResizeQaInput(input);
   askQuestion();
 }
 
@@ -1411,36 +1892,61 @@ async function askQuestion() {
   const input = document.getElementById('qaInput');
   const q = (input.value || '').trim();
   if (!q) return;
+  const btn = document.getElementById('btnAskSend');
+  if (btn && btn.disabled) return;
+
   const activeSegs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : null);
   if (!currentLectureId && (!activeSegs || !activeSegs.length)) {
     setStatusI18n('qa.need_lecture');
     return;
   }
 
+  // Gather up to 6 most recent completed Q&A turns (12 messages) before appending current turn
+  const recentHistory = qaHistory
+    .filter(m => !m.loading && !m.isError && (m.content || m.text))
+    .slice(-12)
+    .map(m => ({ role: m.role, content: String(m.content ?? m.text ?? '') }));
+
   input.value = '';
-  qaHistory.push({ role: 'user', text: q });
-  qaHistory.push({ role: 'assistant', text: '', loading: true });
+  input.style.height = 'auto';
+  qaHistory.push({ role: 'user', content: q });
+  qaHistory.push({ role: 'assistant', content: '', loading: true });
   renderQaMessages();
 
-  const btn = document.getElementById('btnAskSend');
   btn.disabled = true;
   try {
+    const selectedGlossaryObj = availableGlossaries.find(g => g.id === selectedGlossaryId);
+    const resolvedCourse = (aiData && aiData.course_name)
+      || (selectedGlossaryObj && selectedGlossaryId !== 'auto' ? selectedGlossaryObj.course_name : undefined);
+    const askPayload = {
+      question: q,
+      lecture_id: currentLectureId,
+      segments: activeSegs,
+      slide_pages: slidePages,
+      terms: (aiData && Array.isArray(aiData.terms)) ? aiData.terms : [],
+      history: recentHistory,
+      ui_lang: currentLang
+    };
+    if (resolvedCourse) askPayload.course_name = resolvedCourse;
+
     const res = await fetch('/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        question: q,
-        lecture_id: currentLectureId,
-        segments: activeSegs,
-        slide_pages: slidePages,
-        ui_lang: currentLang
-      })
+      body: JSON.stringify(askPayload)
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'Q&A error');
-    qaHistory[qaHistory.length - 1] = { role: 'assistant', text: data.answer || '' };
+    qaHistory[qaHistory.length - 1] = {
+      role: 'assistant',
+      content: data.answer || '',
+      suggested_questions: Array.isArray(data.suggested_questions) ? data.suggested_questions : []
+    };
   } catch (e) {
-    qaHistory[qaHistory.length - 1] = { role: 'assistant', text: t('status.error_prefix') + e.message };
+    qaHistory[qaHistory.length - 1] = {
+      role: 'assistant',
+      content: t('status.error_prefix') + e.message,
+      isError: true
+    };
   } finally {
     btn.disabled = false;
     renderQaMessages();
@@ -1601,9 +2107,12 @@ function renderDrawerContents() {
         <div class="min-w-0">
           <div class="font-bold text-emerald-200 truncate">${esc(item.title)}</div>
           <div class="text-[11px] text-[#9cb8ad] truncate">${esc(item.file_name)} • ${fmtPad(item.duration_seconds)} • ${esc((item.created_at || '').replace('T', ' '))}</div>
-          <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold ${item.has_enhanced ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-slate-700/40 text-[#9cb8ad]'}">
-            ${esc(t(item.has_enhanced ? 'drawer.badge_ai_ready' : 'drawer.badge_raw_only'))}
-          </span>
+          <div class="mt-1 flex flex-wrap items-center gap-1.5">
+            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${item.has_enhanced ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-slate-700/40 text-[#9cb8ad]'}">
+              ${esc(t(item.has_enhanced ? 'drawer.badge_ai_ready' : 'drawer.badge_raw_only'))}
+            </span>
+            ${item.has_slides ? `<span data-has-slides="true" class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/35">${esc(t('drawer.badge_has_slides'))}</span>` : ''}
+          </div>
         </div>
         <button type="button" onclick="loadSavedLecture(${Number(item.id)})" class="btn-neon px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">${esc(t('drawer.load_lecture'))}</button>
       </div>
@@ -1643,6 +2152,8 @@ async function loadSavedLecture(id) {
     if (slideInput) slideInput.value = '';
     summaryData = null;
     qaHistory = [];
+    copiedMsgIdx = -1;
+    activeSegmentIdx = -1;
     metaMode = 'live';
     closeDrawer();
     renderSlideStatus();
@@ -1714,10 +2225,12 @@ async function loadSavedLecture(id) {
     const dur = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : 0;
     document.getElementById('timeDisplay').textContent = `${fmt(player.currentTime)} / ${fmt(dur)}`;
     renderWaveform(dur > 0 ? player.currentTime / dur : 0);
+    syncActiveSubtitleSegment(player.currentTime, !player.paused);
   });
 
   renderWaveform(0);
   setLanguage(safeGetLang());
+  loadGlossaries();
 })();
 </script>
 </body>

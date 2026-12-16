@@ -216,6 +216,14 @@ def get_lecture(lecture_id: int, db_path: Path | str | None = None) -> dict[str,
     }
 
 
+def delete_lecture(lecture_id: int, db_path: Path | str | None = None) -> bool:
+    """Delete a saved lecture by ID; return True if a row was removed."""
+    init_db(db_path)
+    with _connect(db_path) as conn:
+        cur = conn.execute("DELETE FROM lectures WHERE id = ?", (lecture_id,))
+        return cur.rowcount > 0
+
+
 def _find_example_sentence(term: dict[str, Any], segments: list[dict[str, Any]]) -> str:
     """Pick a representative lecture sentence containing the extracted term."""
     candidates = [str(term.get("term_zh") or "").strip()]
