@@ -146,11 +146,26 @@ def test_i18n(page: Page, glossaries_body: dict[str, Any]) -> str:
         "en": ("Course Domain Glossary", "terms)", "✨ Auto (Slides & Custom Keywords)"),
         "zh-TW": ("課程專業領域詞典", "個術語)", "✨ 自動模式（依投影片與補充關鍵字）"),
     }
+    disclaimer_i18n = {
+        "vi": "Lưu ý: Nội dung do AI hỗ trợ tạo ra chỉ mang tính tham khảo học tập — hãy luôn đối chiếu với bài giảng gốc và slide của giảng viên.",
+        "en": "Note: AI-generated content is for study reference only — always verify against the original lecture and instructor's slides.",
+        "zh-TW": "提醒：AI 生成內容僅供學習參考，請務必對照原課程逐字稿與授課投影片內容。",
+    }
+
+    # Verify favicon link & asset load cleanly (no 404 /favicon.ico)
+    favicon_href = page.locator('link[rel="icon"]').first.get_attribute("href")
+    assert favicon_href and "mascot_avatar.png" in favicon_href, f"Unexpected favicon href: {favicon_href}"
+    fav_status = page.evaluate(
+        "async (href) => (await fetch(href)).status",
+        favicon_href,
+    )
+    assert fav_status == 200, f"Favicon {favicon_href} returned HTTP {fav_status}"
 
     for gid in ("database", "auto", "powerbi"):
         page.select_option("#glossarySelect", gid)
         assert page.evaluate("selectedGlossaryId") == gid, f"selectedGlossaryId != {gid}"
 
+    page.click("#rTabQa")
     for lang in ("vi", "en", "zh-TW", "vi"):
         page.click(f'[data-lang-btn="{lang}"]')
         html_lang = page.evaluate("document.documentElement.lang")
@@ -170,13 +185,22 @@ def test_i18n(page: Page, glossaries_body: dict[str, Any]) -> str:
         auto_txt = (page.locator('#glossarySelect option[value="auto"]').text_content() or "").strip()
         assert auto_txt == exp_auto, f"{lang} auto option '{auto_txt}' != '{exp_auto}'"
 
+        # Verify AI transparency disclaimer in both Q&A and Summary regions
+        exp_disc = disclaimer_i18n[lang]
+        qa_disc = page.locator('#panelQa [data-i18n="ai.disclaimer"]')
+        sum_disc = page.locator('#summaryCard [data-i18n="ai.disclaimer"]')
+        assert qa_disc.is_visible(), f"Q&A ai.disclaimer hidden in {lang}"
+        assert qa_disc.inner_text().strip() == exp_disc, f"{lang} Q&A ai.disclaimer mismatch"
+        assert (sum_disc.text_content() or "").strip() == exp_disc, f"{lang} Summary ai.disclaimer mismatch"
+
         for sel in ("#btnStart", "#btnEnhance", "#btnChooseSlide", "#btnSummarize", "#glossarySelect", "#transcriptSearchInput"):
             loc = page.locator(sel)
             assert loc.is_visible(), f"{sel} hidden in {lang}"
             box = loc.bounding_box()
             assert box and box["width"] > 20 and box["height"] > 20, f"{sel} collapsed layout in {lang}"
+    page.click("#rTabTerms")
 
-    return "PASS (vi/en/zh-TW clean, glossaries=powerbi/database/auto)"
+    return "PASS (vi/en/zh-TW clean, favicon+disclaimer ok, glossaries=powerbi/database/auto)"
 
 
 def test_slide_upload(page: Page, pptx_path: Path, pdf_path: Path, txt_path: Path, custom_file: Path | None) -> str:
@@ -390,6 +414,8 @@ def test_summarize_history(page: Page, base_url: str, slide_path: Path, created_
         btn_sum.click()
     assert sum_info.value.status == 200, f"/summarize HTTP {sum_info.value.status}"
     assert page.locator("#summaryCard").is_visible(), "#summaryCard hidden after /summarize"
+    sum_disc = page.locator('#summaryCard [data-i18n="ai.disclaimer"]')
+    assert sum_disc.is_visible() and len(sum_disc.inner_text().strip()) > 10, "Summary ai.disclaimer hidden or empty"
 
     # 2. Reload page (F5) and reopen saved lecture from SQLite history drawer
     page.reload(wait_until="domcontentloaded")
@@ -415,13 +441,40 @@ def test_summarize_history(page: Page, base_url: str, slide_path: Path, created_
     assert restored_pages >= 1 and restored_kws >= 1, "Failed to restore slide_pages/slide_keywords"
     assert page.locator("#btnClearSlide").is_visible(), "#btnClearSlide hidden after history restore"
 
-    # 3. Clean up test lecture via DELETE /lectures/{id}
-    del_status = _delete_lecture_http(base_url, lec_id)
-    assert del_status == 200, f"DELETE /lectures/{lec_id} returned HTTP {del_status}"
+    # 3. Delete test lecture via History drawer delete button + confirm() dialog
+    with page.expect_response(lambda r: r.url.endswith("/lectures"), timeout=15000) as list2_info:
+        page.click('button[onclick="openDrawer(\'lectures\')"]')
+    assert list2_info.value.status == 200
+
+    del_btn = page.locator(f'#drawerLecturesBody button[onclick="deleteSavedLecture({lec_id})"]')
+    assert del_btn.is_visible(), f"Delete button for lecture #{lec_id} not visible in drawer"
+    dialog_seen: list[str] = []
+
+    def _accept_confirm(dialog: Any) -> None:
+        dialog_seen.append(dialog.message)
+        dialog.accept()
+
+    page.once("dialog", _accept_confirm)
+    with page.expect_response(
+        lambda r: r.request.method == "DELETE" and r.url.endswith(f"/lectures/{lec_id}"),
+        timeout=15000,
+    ) as del_info:
+        with page.expect_response(
+            lambda r: r.request.method == "GET" and r.url.endswith("/lectures"),
+            timeout=15000,
+        ) as refresh_info:
+            del_btn.click()
+    assert dialog_seen, "confirm() dialog was not triggered on deleteSavedLecture"
+    assert del_info.value.status == 200, f"DELETE /lectures/{lec_id} returned HTTP {del_info.value.status}"
+    assert refresh_info.value.status == 200, f"GET /lectures refresh returned HTTP {refresh_info.value.status}"
+    page.wait_for_function(
+        f"!document.querySelector('#drawerLecturesBody button[onclick=\"loadSavedLecture({lec_id})\"]')",
+        timeout=5000,
+    )
     if lec_id in created_ids:
         created_ids.remove(lec_id)
 
-    return f"PASS (id={lec_id} restored {restored_pages}p/{restored_kws}kw & deleted)"
+    return f"PASS (id={lec_id} restored {restored_pages}p/{restored_kws}kw & UI-deleted)"
 
 
 def main() -> int:
@@ -484,6 +537,8 @@ def main() -> int:
             def _on_response(resp: Any) -> None:
                 if resp.status >= 500 or resp.status == 422:
                     net_errors.append(f"HTTP {resp.status}: {resp.request.method} {resp.url}")
+                elif resp.status == 404 and "favicon" in resp.url.lower():
+                    net_errors.append(f"HTTP 404: {resp.request.method} {resp.url}")
 
             page.on("console", _on_console)
             page.on("response", _on_response)
