@@ -1,5 +1,9 @@
+from collections import Counter
+import inspect
 import json
+import math
 import os
+import random
 import re
 import time
 from pathlib import Path
@@ -76,13 +80,74 @@ def resolve_glossary_path(
     return path
 
 
+def _select_relevant_glossary_terms(
+    batch_segments: List[Dict[str, Any]],
+    glossary_terms: List[Dict[str, Any]],
+    max_terms: int = 40,
+) -> List[Dict[str, Any]]:
+    """Keep all glossary terms when <= max_terms; otherwise dynamically pick the most relevant ones for the batch."""
+    if len(glossary_terms) <= max_terms:
+        return list(glossary_terms)
+
+    batch_text = " ".join(str(s.get("text") or "") for s in batch_segments)
+    batch_low = batch_text.casefold()
+    batch_compact = re.sub(r"\s+", "", batch_low)
+    batch_en_tokens = set(re.findall(r"[a-z0-9_+#.-]{2,}", batch_low))
+
+    scored: List[tuple[float, int, Dict[str, Any]]] = []
+    for idx, term in enumerate(glossary_terms):
+        if not isinstance(term, dict):
+            continue
+        zh = str(term.get("zh") or "").strip()
+        if not zh:
+            continue
+        en = str(term.get("en") or "").strip()
+        aliases = term.get("aliases") or []
+        if not isinstance(aliases, list):
+            aliases = [aliases]
+
+        score = 0.0
+        zh_low = zh.casefold()
+        if zh_low in batch_compact:
+            score += 12.0
+        else:
+            if len(zh_low) >= 2:
+                bigrams = {zh_low[i : i + 2] for i in range(len(zh_low) - 1)}
+                score += sum(2.0 for bg in bigrams if bg in batch_compact)
+            score += sum(0.35 for ch in set(zh_low) if ch in batch_compact)
+
+        for alias in aliases:
+            a_low = str(alias or "").strip().casefold()
+            if not a_low:
+                continue
+            if a_low in batch_compact or a_low in batch_low:
+                score += 10.0
+            elif len(a_low) >= 2:
+                bigrams = {a_low[i : i + 2] for i in range(len(a_low) - 1)}
+                score += sum(1.5 for bg in bigrams if bg in batch_compact)
+
+        if en:
+            en_low = en.casefold()
+            if en_low in batch_low:
+                score += 10.0
+            else:
+                en_toks = set(re.findall(r"[a-z0-9_+#.-]{2,}", en_low))
+                score += 3.0 * len(en_toks & batch_en_tokens)
+
+        scored.append((score, idx, term))
+
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    return [item[2] for item in scored[:max_terms]]
+
+
 def build_prompt(
     batch_segments: List[Dict[str, Any]],
     course_name: str,
     glossary_terms: List[Dict[str, str]],
 ) -> str:
+    selected_terms = _select_relevant_glossary_terms(batch_segments, glossary_terms, max_terms=40)
     term_lines_list = []
-    for t in glossary_terms[:100]:
+    for t in selected_terms:
         zh = str(t.get("zh") or "").strip()
         if not zh:
             continue
@@ -111,13 +176,14 @@ def build_prompt(
     return f"""你是台灣大學資訊管理系「StudyMate」課程逐字稿校對與術語助教。
 課程主題：{course_name}
 
-以下是本課程常見專業術語參考表（僅在語音同音誤辨且語境合理時才修正，嚴禁憑空插入未說過的詞彙）：
+以下是本課程常見專業術語參考表（附漢語拼音與英文，僅在語音同音誤辨且語境合理時才修正，嚴禁憑空插入未說過的詞彙）：
 {term_lines}
 
 請針對下方語音辨識（ASR）分段內容執行三項任務：
 1. **嚴謹校對與加標點（Layer 2）**：
-   - 保留原意與口語結構，**不可改寫或摘要講者原話**。
-   - 補上台灣繁體中文標點符號（，。、？！）。
+   - 保留原意與口語結構，**不可改寫、摘要或過度潤飾已經正確通順的句子**。
+   - **僅修正明顯語音同音誤辨與專業術語錯誤**；若原句語意已經正確，只補上台灣繁體中文標點符號（，。、？！），嚴禁隨意更動用詞。
+   - **完整保留中英轉換（code-switching）處的原始英文詞彙與專有名詞**（如 Power BI、DAX、SQL、JOIN、KPI 等），不可擅自意譯或刪除。
    - 修正明顯同音字或中英混用誤辨（例如：紙條圖→直條圖、圖利→圖例、家種→加總、mouse 函式→MONTH 函式、G 或是越→季或是月、走的區塊→軸的區塊、數值單位設為 5→設為無、每關應用→美觀易用、資料資料→資料）。
    - 統一台灣用語（如「儀錶板」統一為「儀表板」，原本的「項目」若被誤轉為「專案」且語境指清單項目，請還原為「項目」）。
 2. **記錄每一筆修正（Corrections）**：只記錄文字實質修改（不含單純加標點），說明修改原因。
@@ -149,9 +215,47 @@ def build_prompt(
 
 
 _GEMINI_HTTP_TIMEOUT_MS = 25_000
+_GEMINI_ENHANCE_TIMEOUT_MS = 45_000
 _MODEL_COOLDOWN_429_SEC = 300.0
 _MODEL_COOLDOWN_503_SEC = 120.0
 _MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
+
+
+def _supports_thinking_level() -> bool:
+    """Runtime check that installed google-genai SDK supports ThinkingConfig.thinking_level."""
+    thinking_cls = getattr(types, "ThinkingConfig", None)
+    if thinking_cls is None:
+        return False
+    fields = getattr(thinking_cls, "model_fields", None)
+    return isinstance(fields, dict) and "thinking_level" in fields
+
+
+def _should_use_low_thinking(model_name: str) -> bool:
+    """Enable thinking_level='low' ONLY for non-lite gemini-3.* models."""
+    m = (model_name or "").strip().lower()
+    return (
+        _supports_thinking_level()
+        and m.startswith("gemini-3.")
+        and "lite" not in m
+    )
+
+
+def _build_generate_config(
+    model_name: str,
+    temperature: float,
+    timeout_ms: Optional[int],
+    allow_thinking: bool,
+) -> types.GenerateContentConfig:
+    config_kwargs: Dict[str, Any] = {
+        "temperature": temperature,
+        "response_mime_type": "application/json",
+    }
+    cfg_fields = getattr(types.GenerateContentConfig, "model_fields", {})
+    if timeout_ms is not None and isinstance(cfg_fields, dict) and "http_options" in cfg_fields:
+        config_kwargs["http_options"] = types.HttpOptions(timeout=timeout_ms)
+    if allow_thinking and _should_use_low_thinking(model_name):
+        config_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level="low")
+    return types.GenerateContentConfig(**config_kwargs)
 
 
 def _strip_markdown_fence(text: str) -> str:
@@ -233,7 +337,31 @@ def _parse_gemini_json(raw_text: str) -> Dict[str, Any]:
     return recovered
 
 
-def call_gemini_json(client: genai.Client, model_name: str, prompt: str, retries: int = 2) -> Dict[str, Any]:
+class GeminiServiceUnavailableError(RuntimeError):
+    """Raised when all Gemini fallback models fail with transient 503/504/timeout errors."""
+
+
+_QUOTA_ERR_TOKENS = ("429", "resource_exhausted", "limit: 0", "quota")
+_TRANSIENT_503_TOKENS = ("503", "504", "unavailable", "timeout", "timed out", "deadline_exceeded")
+_NOT_FOUND_TOKENS = ("404", "not_found")
+
+
+def is_gemini_unavailable_error(exc: BaseException) -> bool:
+    """Return True if an exception represents transient Gemini 503/504/timeout overload."""
+    if isinstance(exc, GeminiServiceUnavailableError):
+        return True
+    msg_low = str(exc or "").lower()
+    return any(tok in msg_low for tok in _TRANSIENT_503_TOKENS)
+
+
+def call_gemini_json(
+    client: genai.Client,
+    model_name: str,
+    prompt: str,
+    retries: int = 2,
+    temperature: float = 0.1,
+    timeout_ms: Optional[int] = None,
+) -> Dict[str, Any]:
     # Prefer stable Flash models immediately after primary model so 429/503/504 fails over in <1s
     fallback_chain = []
     for m in [
@@ -247,48 +375,101 @@ def call_gemini_json(client: genai.Client, model_name: str, prompt: str, retries
             fallback_chain.append(m)
 
     now = time.monotonic()
-    candidates = [m for m in fallback_chain if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now] or fallback_chain
+    round_candidates = [m for m in fallback_chain if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now] or list(fallback_chain)
 
-    last_err = None
-    for m in candidates:
-        for attempt in range(1, retries + 1):
-            try:
-                response = client.models.generate_content(
-                    model=m,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        temperature=0.1,
-                        response_mime_type="application/json",
-                    ),
-                )
-                if m != model_name:
-                    print(f"  [Du phong] Da xu ly thanh cong bang {m}")
-                return _parse_gemini_json(response.text or "")
-            except Exception as e:
-                last_err = e
-                msg = str(e)
-                msg_low = msg.lower()
-                print(f"  [Canh bao] {m} (lan {attempt}/{retries}) loi: {msg[:120]}")
-                if any(tok in msg_low for tok in ("429", "resource_exhausted", "limit: 0", "quota")):
-                    _MODEL_COOLDOWN_UNTIL[m] = time.monotonic() + _MODEL_COOLDOWN_429_SEC
-                    break
-                if any(
-                    tok in msg_low
-                    for tok in (
-                        "503",
-                        "504",
-                        "unavailable",
-                        "404",
-                        "not_found",
-                        "timeout",
-                        "timed out",
-                        "deadline_exceeded",
+    # Round 0: full pass; Rounds 1..2: backoff retries only for transient 503/504/timeout models
+    backoff_ranges = [(3.0, 4.0), (6.0, 8.0)]
+    quota_exhausted: set[str] = set()
+    had_transient_failure = False
+    last_err: Optional[Exception] = None
+
+    for round_idx in range(1 + len(backoff_ranges)):
+        if round_idx > 0:
+            lo, hi = backoff_ranges[round_idx - 1]
+            wait_sec = random.uniform(lo, hi)
+            print(
+                f"  [Canh bao] Tat ca model deu 503/timeout (vong {round_idx}), "
+                f"cho {wait_sec:.1f}s roi thu lai {len(round_candidates)} model..."
+            )
+            time.sleep(wait_sec)
+
+        next_round_candidates: List[str] = []
+
+        for m in round_candidates:
+            if m in quota_exhausted:
+                continue
+            allow_thinking = _should_use_low_thinking(m)
+            for attempt in range(1, retries + 1):
+                try:
+                    response = client.models.generate_content(
+                        model=m,
+                        contents=prompt,
+                        config=_build_generate_config(
+                            m,
+                            temperature=temperature,
+                            timeout_ms=timeout_ms,
+                            allow_thinking=allow_thinking,
+                        ),
                     )
-                ):
-                    _MODEL_COOLDOWN_UNTIL[m] = time.monotonic() + _MODEL_COOLDOWN_503_SEC
-                    break
-                if attempt < retries:
-                    time.sleep(0.8 * attempt)
+                    _MODEL_COOLDOWN_UNTIL.pop(m, None)
+                    if m != model_name:
+                        print(f"  [Du phong] Da xu ly thanh cong bang {m}")
+                    return _parse_gemini_json(response.text or "")
+                except Exception as e:
+                    last_err = e
+                    msg = str(e)
+                    msg_low = msg.lower()
+                    if (
+                        allow_thinking
+                        and "thinking" in msg_low
+                        and ("400" in msg_low or "invalid_argument" in msg_low)
+                    ):
+                        allow_thinking = False
+                        print(f"  [Canh bao] {m} khong ho tro thinking_level, thu lai khong kem thinking_config...")
+                        try:
+                            response = client.models.generate_content(
+                                model=m,
+                                contents=prompt,
+                                config=_build_generate_config(
+                                    m,
+                                    temperature=temperature,
+                                    timeout_ms=timeout_ms,
+                                    allow_thinking=False,
+                                ),
+                            )
+                            _MODEL_COOLDOWN_UNTIL.pop(m, None)
+                            if m != model_name:
+                                print(f"  [Du phong] Da xu ly thanh cong bang {m}")
+                            return _parse_gemini_json(response.text or "")
+                        except Exception as retry_err:
+                            e = retry_err
+                            last_err = e
+                            msg = str(e)
+                            msg_low = msg.lower()
+
+                    print(f"  [Canh bao] {m} (vong {round_idx + 1}, lan {attempt}/{retries}) loi: {msg[:120]}")
+                    if any(tok in msg_low for tok in _QUOTA_ERR_TOKENS):
+                        quota_exhausted.add(m)
+                        _MODEL_COOLDOWN_UNTIL[m] = time.monotonic() + _MODEL_COOLDOWN_429_SEC
+                        break
+                    if any(tok in msg_low for tok in _TRANSIENT_503_TOKENS):
+                        had_transient_failure = True
+                        if m not in next_round_candidates:
+                            next_round_candidates.append(m)
+                        _MODEL_COOLDOWN_UNTIL[m] = time.monotonic() + _MODEL_COOLDOWN_503_SEC
+                        break
+                    if any(tok in msg_low for tok in _NOT_FOUND_TOKENS):
+                        _MODEL_COOLDOWN_UNTIL[m] = time.monotonic() + _MODEL_COOLDOWN_503_SEC
+                        break
+                    if attempt < retries:
+                        time.sleep(0.8 * attempt)
+
+        round_candidates = [m for m in next_round_candidates if m not in quota_exhausted]
+        if not round_candidates:
+            break
+
+    if had_transient_failure and last_err is not None:
+        raise GeminiServiceUnavailableError(str(last_err)) from last_err
     raise last_err
 
 
@@ -462,12 +643,30 @@ def validate_correction(
     }
 
 
+def _invoke_call_gemini_json(
+    client: genai.Client,
+    model_name: str,
+    prompt: str,
+    **kwargs: Any,
+) -> Dict[str, Any]:
+    """Call call_gemini_json while staying compatible with legacy 3-arg test stubs."""
+    target = getattr(call_gemini_json, "side_effect", None)
+    inspect_fn = target if callable(target) else call_gemini_json
+    try:
+        params = inspect.signature(inspect_fn).parameters
+    except (TypeError, ValueError):
+        return call_gemini_json(client, model_name, prompt, **kwargs)
+    has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+    filtered = kwargs if has_var_kw else {k: v for k, v in kwargs.items() if k in params}
+    return call_gemini_json(client, model_name, prompt, **filtered)
+
+
 def enhance_transcript(
     segments: List[Dict[str, Any]],
     course_name: Optional[str] = None,
     extra_keywords: Optional[List[str]] = None,
     slide_keywords: Optional[List[str]] = None,
-    batch_size: int = 70,
+    batch_size: int = 60,
     glossary_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     client, model_name = _get_gemini_client()
@@ -496,14 +695,36 @@ def enhance_transcript(
     all_corrections: List[Dict[str, Any]] = []
     term_registry: Dict[str, Dict[str, Any]] = {}
 
-    total_batches = (len(indexed_segments) + batch_size - 1) // batch_size
+    pending_batches: List[List[Dict[str, Any]]] = [
+        indexed_segments[i : i + batch_size]
+        for i in range(0, len(indexed_segments), batch_size)
+    ]
     t0 = time.perf_counter()
+    batch_num = 0
 
-    for b in range(total_batches):
-        batch = indexed_segments[b * batch_size : (b + 1) * batch_size]
-        print(f"[LLM Post-Process] Đang xử lý lô {b + 1}/{total_batches} ({len(batch)} đoạn)...")
+    while pending_batches:
+        batch = pending_batches.pop(0)
+        batch_num += 1
+        print(f"[LLM Post-Process] Đang xử lý lô {batch_num} (còn {len(pending_batches)} lô, {len(batch)} đoạn)...")
         prompt = build_prompt(batch, final_course, glossary_terms)
-        data = call_gemini_json(client, model_name, prompt)
+        try:
+            data = _invoke_call_gemini_json(
+                client,
+                model_name,
+                prompt,
+                timeout_ms=_GEMINI_ENHANCE_TIMEOUT_MS,
+            )
+        except Exception as exc:
+            if is_gemini_unavailable_error(exc) and len(batch) > 30:
+                mid = len(batch) // 2
+                print(
+                    f"[LLM Post-Process] Lô {len(batch)} đoạn gặp 503/timeout, "
+                    f"tự động tách đôi thành {mid} + {len(batch) - mid} đoạn..."
+                )
+                pending_batches.insert(0, batch[mid:])
+                pending_batches.insert(0, batch[:mid])
+                continue
+            raise
 
         for item in data.get("segments", []):
             sid = item.get("id")
@@ -524,7 +745,7 @@ def enhance_transcript(
                     clean_map,
                 )
 
-        if b < total_batches - 1:
+        if pending_batches:
             time.sleep(1.5)
 
     layered_segments = []
@@ -565,14 +786,14 @@ def _parse_mmss_to_seconds(label: str) -> Optional[float]:
     return None
 
 
-def _get_gemini_client() -> tuple[genai.Client, str]:
+def _get_gemini_client(timeout_ms: int = _GEMINI_HTTP_TIMEOUT_MS) -> tuple[genai.Client, str]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key or api_key == "DAN_KEY_CUA_BAN_VAO_DAY":
         raise RuntimeError("Chưa cấu hình GEMINI_API_KEY trong file .env")
     model_name = (os.getenv("GEMINI_MODEL") or "").strip() or "gemini-2.5-flash"
     return genai.Client(
         api_key=api_key,
-        http_options=types.HttpOptions(timeout=_GEMINI_HTTP_TIMEOUT_MS),
+        http_options=types.HttpOptions(timeout=timeout_ms),
     ), model_name
 
 
@@ -626,40 +847,130 @@ def _format_chat_history(history: Optional[List[Dict[str, str]]], max_turns: int
     return "\n".join(lines), extra_query
 
 
+def _char_ngrams(text: str) -> Counter[str]:
+    """Extract compact character 2-grams and 3-grams for typo-resilient Chinese/mixed retrieval."""
+    compact = re.sub(r"[\s\W_]+", "", (text or "").casefold())
+    if not compact:
+        return Counter()
+    grams: Counter[str] = Counter()
+    n = len(compact)
+    if n < 2:
+        grams[compact] += 1
+        return grams
+    for i in range(n - 1):
+        grams[compact[i : i + 2]] += 1
+    for i in range(n - 2):
+        grams[compact[i : i + 3]] += 1
+    return grams
+
+
+def _bm25_scores(
+    query_tf: Dict[str, int],
+    doc_tfs: List[Dict[str, int]],
+    k1: float = 1.5,
+    b: float = 0.75,
+) -> List[float]:
+    """Compute pure-Python BM25-like relevance scores across candidate documents."""
+    num_docs = len(doc_tfs)
+    if num_docs == 0 or not query_tf:
+        return [0.0] * num_docs
+
+    doc_lens = [sum(tf.values()) for tf in doc_tfs]
+    avg_dl = (sum(doc_lens) / num_docs) or 1.0
+
+    df: Dict[str, int] = {}
+    for tok in query_tf:
+        df[tok] = sum(1 for tf in doc_tfs if tf.get(tok, 0) > 0)
+
+    scores: List[float] = []
+    for tf, dl in zip(doc_tfs, doc_lens):
+        if dl == 0:
+            scores.append(0.0)
+            continue
+        score = 0.0
+        norm = k1 * (1.0 - b + b * (dl / avg_dl))
+        for tok, q_count in query_tf.items():
+            f = tf.get(tok, 0)
+            if f <= 0:
+                continue
+            idf = math.log(1.0 + (num_docs - df[tok] + 0.5) / (df[tok] + 0.5))
+            weight = 2.0 if tok.startswith("en:") else 1.5 if tok.startswith("c2:") else 1.0
+            score += weight * idf * ((f * (k1 + 1.0)) / (f + norm)) * min(q_count, 3)
+        scores.append(score)
+    return scores
+
+
 def _select_relevant_segments(
     segments: List[Dict[str, Any]],
     query: str,
     max_segments: int = 60,
+    window_size: int = 3,
+    stride: int = 2,
+    rrf_k: int = 60,
 ) -> List[Dict[str, Any]]:
-    """Return all segments for short/medium lectures, or top relevant segments + neighbors for long ones."""
+    """Return all segments for short/medium lectures, or RRF-fused (BM25 + char n-gram) segments for long ones."""
     if len(segments) <= max_segments:
         return segments
 
     from app.slide_parser import _tokenize_for_rag
 
-    q_tokens = _tokenize_for_rag(query)
-    if not q_tokens:
+    q_lex = _tokenize_for_rag(query)
+    q_ng = _char_ngrams(query)
+    if not q_lex and not q_ng:
         return segments[:max_segments]
 
-    scored: List[tuple[float, int]] = []
-    for idx, seg in enumerate(segments):
-        txt = str(seg.get("text_clean") or seg.get("text_raw") or seg.get("text") or "")
-        doc_tokens = _tokenize_for_rag(txt)
-        score = sum(
-            (2.5 if tok.startswith("en:") else 2.0 if tok.startswith("c2:") else 0.5) * q_tf
-            for tok, q_tf in q_tokens.items()
-            if doc_tokens.get(tok, 0) > 0
-        )
-        scored.append((score, idx))
-
-    scored.sort(key=lambda item: (-item[0], item[1]))
-    chosen_indices: set[int] = set()
-    for score, idx in scored:
-        if score <= 0 and len(chosen_indices) >= 20:
+    n_segs = len(segments)
+    windows: List[tuple[int, int]] = []
+    start = 0
+    while start < n_segs:
+        end = min(start + window_size, n_segs)
+        windows.append((start, end))
+        if end >= n_segs:
             break
-        for neighbor in (idx - 1, idx, idx + 1):
-            if 0 <= neighbor < len(segments):
-                chosen_indices.add(neighbor)
+        start += stride
+
+    lex_tfs: List[Dict[str, int]] = []
+    ng_tfs: List[Dict[str, int]] = []
+    for s_idx, e_idx in windows:
+        w_text = " ".join(
+            str(seg.get("text_clean") or seg.get("text_raw") or seg.get("text") or "")
+            for seg in segments[s_idx:e_idx]
+        )
+        lex_tfs.append(_tokenize_for_rag(w_text))
+        ng_tfs.append(_char_ngrams(w_text))
+
+    bm25_lex = _bm25_scores(q_lex, lex_tfs)
+    bm25_ng = _bm25_scores(q_ng, ng_tfs)
+
+    lex_ranked = sorted(
+        (i for i, sc in enumerate(bm25_lex) if sc > 0.0),
+        key=lambda i: (-bm25_lex[i], i),
+    )
+    ng_ranked = sorted(
+        (i for i, sc in enumerate(bm25_ng) if sc > 0.0),
+        key=lambda i: (-bm25_ng[i], i),
+    )
+
+    rrf_scores: Dict[int, float] = {}
+    for rank, win_idx in enumerate(lex_ranked, start=1):
+        rrf_scores[win_idx] = rrf_scores.get(win_idx, 0.0) + 1.0 / (rrf_k + rank)
+    for rank, win_idx in enumerate(ng_ranked, start=1):
+        rrf_scores[win_idx] = rrf_scores.get(win_idx, 0.0) + 1.0 / (rrf_k + rank)
+
+    ranked_windows = sorted(
+        range(len(windows)),
+        key=lambda i: (-rrf_scores.get(i, 0.0), i),
+    )
+
+    chosen_indices: set[int] = set()
+    for win_idx in ranked_windows:
+        if rrf_scores.get(win_idx, 0.0) <= 0.0 and len(chosen_indices) >= 20:
+            break
+        s_idx, e_idx = windows[win_idx]
+        for seg_idx in range(s_idx, e_idx):
+            chosen_indices.add(seg_idx)
+            if len(chosen_indices) >= max_segments:
+                break
         if len(chosen_indices) >= max_segments:
             break
 
@@ -770,7 +1081,12 @@ def answer_lecture_question(
 【課程逐字稿】：
 {transcript_context}{slide_block}{terms_block}
 """
-    data = call_gemini_json(client, model_name, prompt)
+    data = _invoke_call_gemini_json(
+        client,
+        model_name,
+        prompt,
+        timeout_ms=_GEMINI_HTTP_TIMEOUT_MS,
+    )
     answer = str(data.get("answer") or "").strip()
 
     max_sec = max(float(s.get("end") or s.get("start") or 0.0) for s in segments)
@@ -855,13 +1171,15 @@ def generate_study_summary(
         if isinstance(t, dict) and t.get("term_zh")
     ) or "（請直接從逐字稿挑選核心專業術語）"
 
+    not_found_rule = _not_found_instruction(ui_lang)
     prompt = f"""你是台灣大學專業課程助教「StudyMate」。
 課程名稱：{course_name}
 語言要求：{_lang_instruction(ui_lang)}
 
-請根據下方【課程逐字稿】與【重點術語】產生課後複習資料：
+請嚴格根據下方【課程逐字稿】與【重點術語】，一次完成課後重點整理與自我檢測問答卡：
+0. **嚴格依據課堂內容**：只整理逐字稿確實講授的知識點；{not_found_rule}
 1. `outline`：依時間順序整理 3～6 個課程段落重點，每段包含起始時間 `timestamp`（格式 `MM:SS`）、標題 `title` 與 1～3 條重點 `points`。
-2. `flashcards`：根據本課專業術語設計 **3～5 題自我檢測問答卡**，每題包含 `term_zh`（繁體中文術語）、`term_en`、`timestamp`（`MM:SS`）、`question`（貼合課堂情境的提問）與 `answer`（清晰簡潔的解答）。
+2. `flashcards`：根據本課專業術語設計 **3～5 題自我檢測問答卡**，每張卡片**聚焦單一核心概念且正反面精簡（每面 ≤ 128 tokens）**，整組卡片需涵蓋 **Bloom 認知層次**（記憶／Recall、理解／Understand、應用／Apply），每題包含 `term_zh`（繁體中文術語）、`term_en`、`timestamp`（`MM:SS`）、`question`（貼合課堂情境的提問）與 `answer`（清晰簡潔的解答）。
 
 請嚴格輸出合法 JSON：
 {{
@@ -885,7 +1203,13 @@ def generate_study_summary(
 【課程逐字稿】：
 {chr(10).join(lines)}
 """
-    data = call_gemini_json(client, model_name, prompt)
+    data = _invoke_call_gemini_json(
+        client,
+        model_name,
+        prompt,
+        temperature=0.3,
+        timeout_ms=_GEMINI_HTTP_TIMEOUT_MS,
+    )
 
     outline_out: List[Dict[str, Any]] = []
     for item in data.get("outline") or []:

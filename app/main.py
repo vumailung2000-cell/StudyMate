@@ -1,6 +1,7 @@
 from pathlib import Path
 from contextlib import asynccontextmanager
 from threading import Lock
+import hashlib
 import os
 import sysconfig
 import json
@@ -9,7 +10,7 @@ import subprocess
 import shutil
 import time
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -58,6 +59,7 @@ from app.config import (
 from app.database import (
     delete_lecture,
     export_glossary_csv,
+    find_cached_lecture,
     get_lecture,
     init_db,
     list_glossary,
@@ -75,6 +77,35 @@ from opencc import OpenCC
 asr_model = None
 asr_lock = Lock()
 converter = OpenCC(OPENCC_CONFIG)
+
+ASR_VAD_SPEECH_PAD_MS = 400
+ASR_VAD_MAX_SPEECH_DURATION_S = 20
+
+
+def _get_asr_runtime_config() -> tuple[int, int]:
+    """Read runtime ASR beam_size (default 1) and VAD min_silence_duration_ms (default 600)."""
+    beam_raw = os.getenv("STUDYMATE_ASR_BEAM_SIZE", "").strip()
+    try:
+        beam_size = max(1, int(beam_raw)) if beam_raw else 1
+    except ValueError:
+        beam_size = 1
+
+    vad_raw = os.getenv("STUDYMATE_VAD_MIN_SILENCE_MS", "").strip()
+    try:
+        min_silence_ms = max(100, int(vad_raw)) if vad_raw else 600
+    except ValueError:
+        min_silence_ms = 600
+
+    return beam_size, min_silence_ms
+
+
+def _build_pipeline_signature(beam_size: int, min_silence_ms: int) -> str:
+    """Build deterministic ASR-only cache signature."""
+    return (
+        f"breeze-asr-25|{ASR_COMPUTE_TYPE}|beam={beam_size}"
+        f"|vad={min_silence_ms}-{ASR_VAD_SPEECH_PAD_MS}-{ASR_VAD_MAX_SPEECH_DURATION_S}"
+        f"|opencc={OPENCC_CONFIG}"
+    )
 
 
 # ==================================================
@@ -176,6 +207,7 @@ def format_srt_time(seconds):
 
 @app.get("/health")
 def health():
+    beam_size, vad_min_silence_ms = _get_asr_runtime_config()
 
     return {
         "status": "healthy" if asr_model is not None else "loading",
@@ -184,8 +216,9 @@ def health():
         "device": ASR_DEVICE,
         "compute_type": ASR_COMPUTE_TYPE,
         "language": ASR_LANGUAGE,
-        "beam_size": ASR_BEAM_SIZE,
+        "beam_size": beam_size,
         "vad_filter": ASR_VAD_FILTER,
+        "vad_min_silence_ms": vad_min_silence_ms,
         "opencc_config": OPENCC_CONFIG,
     }
 
@@ -221,7 +254,10 @@ def demo_sample():
 # ==================================================
 
 @app.post("/transcribe")
-def transcribe(file: UploadFile = File(...)):
+def transcribe(
+    file: UploadFile = File(...),
+    force_reprocess: bool = Form(False),
+):
 
     if asr_model is None:
         raise HTTPException(
@@ -238,14 +274,6 @@ def transcribe(file: UploadFile = File(...)):
             detail="Unsupported file format.",
         )
 
-    ffmpeg = shutil.which("ffmpeg")
-
-    if not ffmpeg:
-        raise HTTPException(
-            status_code=500,
-            detail="FFmpeg is not installed or not in PATH.",
-        )
-
     try:
 
         with tempfile.TemporaryDirectory(
@@ -258,10 +286,11 @@ def transcribe(file: UploadFile = File(...)):
             wav_path = temp_dir / "converted_audio.wav"
 
             # --------------------------------------
-            # Save uploaded file temporarily
+            # Save uploaded file temporarily & hash SHA-256 in 1 MB chunks
             # --------------------------------------
 
             file_size = 0
+            hasher = hashlib.sha256()
 
             with input_path.open("wb") as output_file:
 
@@ -280,12 +309,33 @@ def transcribe(file: UploadFile = File(...)):
                             detail="File exceeds the 200 MB limit.",
                         )
 
+                    hasher.update(chunk)
                     output_file.write(chunk)
 
             if file_size == 0:
                 raise HTTPException(
                     status_code=400,
                     detail="Uploaded file is empty.",
+                )
+
+            audio_sha256 = hasher.hexdigest()
+            beam_size, vad_min_silence_ms = _get_asr_runtime_config()
+            pipeline_sig = _build_pipeline_signature(beam_size, vad_min_silence_ms)
+
+            if not force_reprocess:
+                cached = find_cached_lecture(audio_sha256, pipeline_sig)
+                if cached is not None:
+                    cached_payload = dict(cached["asr"])
+                    cached_payload["lecture_id"] = cached["id"]
+                    cached_payload["cache_hit"] = True
+                    return cached_payload
+
+            ffmpeg = shutil.which("ffmpeg")
+
+            if not ffmpeg:
+                raise HTTPException(
+                    status_code=500,
+                    detail="FFmpeg is not installed or not in PATH.",
                 )
 
             # --------------------------------------
@@ -336,6 +386,12 @@ def transcribe(file: UploadFile = File(...)):
 
             recognition_start = time.perf_counter()
 
+            vad_parameters = dict(
+                min_silence_duration_ms=vad_min_silence_ms,
+                speech_pad_ms=ASR_VAD_SPEECH_PAD_MS,
+                max_speech_duration_s=ASR_VAD_MAX_SPEECH_DURATION_S,
+            )
+
             # Prevent simultaneous GPU inference requests
             with asr_lock:
 
@@ -343,8 +399,9 @@ def transcribe(file: UploadFile = File(...)):
                     str(wav_path),
                     language=ASR_LANGUAGE,
                     task=ASR_TASK,
-                    beam_size=ASR_BEAM_SIZE,
+                    beam_size=beam_size,
                     vad_filter=ASR_VAD_FILTER,
+                    vad_parameters=vad_parameters,
                     hotwords=DEFAULT_HOTWORDS or None,
                     condition_on_previous_text=ASR_CONDITION_ON_PREVIOUS_TEXT,
                 )
@@ -433,10 +490,16 @@ def transcribe(file: UploadFile = File(...)):
                 "segments": segment_data,
 
                 "subtitles_srt": subtitles_srt,
+
+                "cache_hit": False,
             }
 
             try:
-                response_payload["lecture_id"] = save_lecture(response_payload)
+                response_payload["lecture_id"] = save_lecture(
+                    response_payload,
+                    audio_sha256=audio_sha256,
+                    pipeline_signature=pipeline_sig,
+                )
             except Exception as db_exc:
                 print("SQLite save warning:", db_exc)
 
@@ -452,9 +515,11 @@ def transcribe(file: UploadFile = File(...)):
 from typing import Any, Optional
 from pydantic import BaseModel
 from app.llm_postprocess import (
+    GeminiServiceUnavailableError,
     answer_lecture_question,
     enhance_transcript,
     generate_study_summary,
+    is_gemini_unavailable_error,
     list_available_glossaries,
     resolve_glossary_path,
 )
@@ -464,6 +529,13 @@ from app.slide_parser import (
 )
 
 SLIDE_ALLOWED_EXTENSIONS = {".pdf", ".pptx"}
+GEMINI_503_DETAIL = (
+    "Máy chủ Gemini AI đang quá tải tạm thời (503). Vui lòng thử lại sau 10–15 giây."
+)
+
+
+def _norm_kw_set(items: Optional[list[str]]) -> set[str]:
+    return {str(x or "").strip().casefold() for x in (items or []) if str(x or "").strip()}
 
 
 class EnhanceRequest(BaseModel):
@@ -476,6 +548,7 @@ class EnhanceRequest(BaseModel):
     file_name: Optional[str] = None
     title: Optional[str] = None
     glossary_id: Optional[str] = "powerbi"
+    force_reprocess: bool = False
 
 
 class AskRequest(BaseModel):
@@ -590,10 +663,40 @@ def enhance_lecture(req: EnhanceRequest):
         except FileNotFoundError as fe:
             raise HTTPException(status_code=404, detail=str(fe))
 
+    # Fast Layer 2 cache hit from SQLite when lecture_id already has matching enhanced data
+    if req.lecture_id is not None and not req.force_reprocess:
+        try:
+            record = get_lecture(req.lecture_id)
+        except Exception:
+            record = None
+        if record and isinstance(record.get("enhanced"), dict):
+            saved_enh = record["enhanced"]
+            saved_segs = saved_enh.get("segments") or saved_enh.get("ai_segments")
+            saved_gid = str(saved_enh.get("glossary_id") or "powerbi").strip().lower()
+            if (
+                isinstance(saved_segs, list)
+                and len(saved_segs) > 0
+                and saved_gid == gid
+                and _norm_kw_set(req.extra_keywords) == _norm_kw_set(saved_enh.get("extra_keywords"))
+                and _norm_kw_set(req.slide_keywords) == _norm_kw_set(record.get("slide_keywords"))
+            ):
+                cached_resp = dict(saved_enh)
+                cached_resp["lecture_id"] = req.lecture_id
+                cached_resp["cache_hit"] = True
+                return cached_resp
+
     try:
         enhanced = enhance_transcript(**enhance_kwargs)
+    except GeminiServiceUnavailableError:
+        raise HTTPException(status_code=503, detail=GEMINI_503_DETAIL)
     except Exception as e:
+        if is_gemini_unavailable_error(e):
+            raise HTTPException(status_code=503, detail=GEMINI_503_DETAIL)
         raise HTTPException(status_code=500, detail=str(e))
+
+    enhanced["glossary_id"] = gid
+    enhanced["extra_keywords"] = list(req.extra_keywords or [])
+    enhanced["cache_hit"] = False
 
     try:
         upsert_glossary_terms(
@@ -699,7 +802,11 @@ def ask_lecture(req: AskRequest):
         return answer_lecture_question(**ask_kwargs)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
+    except GeminiServiceUnavailableError:
+        raise HTTPException(status_code=503, detail=GEMINI_503_DETAIL)
     except Exception as e:
+        if is_gemini_unavailable_error(e):
+            raise HTTPException(status_code=503, detail=GEMINI_503_DETAIL)
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -720,5 +827,9 @@ def summarize_lecture(req: SummarizeRequest):
         )
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
+    except GeminiServiceUnavailableError:
+        raise HTTPException(status_code=503, detail=GEMINI_503_DETAIL)
     except Exception as e:
+        if is_gemini_unavailable_error(e):
+            raise HTTPException(status_code=503, detail=GEMINI_503_DETAIL)
         raise HTTPException(status_code=500, detail=str(e))
