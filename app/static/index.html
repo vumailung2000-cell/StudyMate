@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StudyMate — 中文專業課程學習輔助系統</title>
+  <link rel="icon" type="image/png" href="/static/mascot_avatar.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
@@ -477,9 +478,9 @@ const UI_I18N = {
     "meta.model": "Mô hình",
     "status.select_file_first": "Bạn hãy chọn file bài giảng trước.",
     "status.need_asr_first": "Cần có kết quả nhận diện giọng nói trước khi chuẩn hóa AI.",
-    "status.asr_running": "Đang nhận diện bằng Breeze ASR 25... ({elapsed})",
+    "status.asr_running": "Đang nhận diện bằng Breeze ASR 25... ({sec}s)",
     "status.asr_done": "Nhận diện xong! Bấm \"2. Chuẩn hóa & Giải thích AI\" để thêm dấu câu và trích xuất thuật ngữ.",
-    "status.ai_running": "Gemini đang thêm dấu câu, sửa lỗi đồng âm và giải thích thuật ngữ...",
+    "status.ai_running": "Gemini đang thêm dấu câu, sửa lỗi đồng âm và giải thích thuật ngữ... ({sec}s)",
     "status.ai_done": "Hoàn tất trong {sec}s: đã sửa {corrs} lỗi, trích xuất {terms} thuật ngữ.",
     "status.demo_loaded": "Đã nạp bài giảng mẫu Power BI (25 đoạn đầu) để xem trước giao diện.",
     "status.demo_no_audio": "Chế độ xem mẫu chưa nạp file âm thanh. Hãy chọn file bài giảng ở cột trái để nghe theo mốc thời gian.",
@@ -494,6 +495,8 @@ const UI_I18N = {
     "drawer.export_csv": "Xuất CSV ôn tập",
     "drawer.close": "Đóng",
     "drawer.load_lecture": "Mở lại",
+    "drawer.delete_lecture": "Xóa",
+    "drawer.delete_confirm": "Bạn có chắc muốn xóa bài giảng \"{title}\" khỏi lịch sử không?",
     "drawer.empty_lectures": "Chưa có bài giảng nào được lưu trong SQLite.",
     "drawer.empty_glossary": "Chưa có thuật ngữ tích lũy nào.",
     "drawer.badge_ai_ready": "Đã chuẩn hóa AI",
@@ -586,9 +589,9 @@ const UI_I18N = {
     "meta.model": "Model",
     "status.select_file_first": "Please choose a lecture audio/video file first.",
     "status.need_asr_first": "Please run step 1 (ASR transcription) first.",
-    "status.asr_running": "Transcribing with Breeze ASR 25... ({elapsed})",
+    "status.asr_running": "Transcribing with Breeze ASR 25... ({sec}s)",
     "status.asr_done": "Transcription complete! Click \"2. AI Proofread & Explain\" to add punctuation and extract glossary terms.",
-    "status.ai_running": "Gemini is adding punctuation, fixing homophones, and explaining domain terms...",
+    "status.ai_running": "Gemini is adding punctuation, fixing homophones, and explaining domain terms... ({sec}s)",
     "status.ai_done": "Completed in {sec}s: fixed {corrs} errors, extracted {terms} glossary terms.",
     "status.demo_loaded": "Loaded Power BI demo sample (first 25 segments) for preview.",
     "status.demo_no_audio": "Demo preview has no local audio loaded. Select an audio file on the left to play timestamps.",
@@ -603,6 +606,8 @@ const UI_I18N = {
     "drawer.export_csv": "Export CSV",
     "drawer.close": "Close",
     "drawer.load_lecture": "Load",
+    "drawer.delete_lecture": "Delete",
+    "drawer.delete_confirm": "Are you sure you want to delete lecture \"{title}\" from history?",
     "drawer.empty_lectures": "No saved lectures in SQLite yet.",
     "drawer.empty_glossary": "No accumulated glossary terms yet.",
     "drawer.badge_ai_ready": "AI Normalized",
@@ -695,9 +700,9 @@ const UI_I18N = {
     "meta.model": "辨識模型",
     "status.select_file_first": "請先選擇課程音訊或影片檔案。",
     "status.need_asr_first": "請先執行步驟 1 語音辨識。",
-    "status.asr_running": "正在使用 Breeze ASR 25 進行語音辨識... ({elapsed})",
+    "status.asr_running": "正在使用 Breeze ASR 25 進行語音辨識... ({sec}s)",
     "status.asr_done": "語音辨識完成！請點擊「2. AI 標點校對與術語解析」補上標點並提取專業術語。",
-    "status.ai_running": "Gemini 正在補上繁體標點、修正同音誤辨並解析專業術語...",
+    "status.ai_running": "Gemini 正在補上繁體標點、修正同音誤辨並解析專業術語... ({sec}s)",
     "status.ai_done": "後處理完成（耗時 {sec} 秒）：共修正 {corrs} 處誤辨、提取 {terms} 個專業術語。",
     "status.demo_loaded": "已載入 Power BI 示範課程（前 25 段）供預覽介面。",
     "status.demo_no_audio": "示範預覽模式未載入音訊檔；若需跳轉收聽，請於左側選擇課程音訊檔。",
@@ -712,6 +717,8 @@ const UI_I18N = {
     "drawer.export_csv": "匯出複習 CSV",
     "drawer.close": "關閉",
     "drawer.load_lecture": "載入",
+    "drawer.delete_lecture": "刪除",
+    "drawer.delete_confirm": "確定要從歷史紀錄中刪除課程「{title}」嗎？",
     "drawer.empty_lectures": "目前尚無已儲存的課程紀錄。",
     "drawer.empty_glossary": "目前尚無累積的專業術語。",
     "drawer.badge_ai_ready": "已完成 AI 校對",
@@ -1484,9 +1491,9 @@ async function startASR() {
   const btn = document.getElementById('btnStart');
   btn.disabled = true;
   const t0 = Date.now();
-  setStatusI18n('status.asr_running', { elapsed: '00:00' });
+  setStatusI18n('status.asr_running', { sec: 0 });
   const timer = setInterval(() => {
-    setStatusI18n('status.asr_running', { elapsed: fmtPad((Date.now() - t0) / 1000) });
+    setStatusI18n('status.asr_running', { sec: Math.floor((Date.now() - t0) / 1000) });
   }, 1000);
 
   try {
@@ -1524,7 +1531,11 @@ async function runAI() {
   }
   const btn = document.getElementById('btnEnhance');
   btn.disabled = true;
-  setStatusI18n('status.ai_running');
+  const t0 = Date.now();
+  setStatusI18n('status.ai_running', { sec: 0 });
+  const timer = setInterval(() => {
+    setStatusI18n('status.ai_running', { sec: Math.floor((Date.now() - t0) / 1000) });
+  }, 1000);
   try {
     const kw = document.getElementById('extraKw').value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean);
     const selectedGlossaryVal = document.getElementById('glossarySelect').value;
@@ -1561,6 +1572,7 @@ async function runAI() {
   } catch (e) {
     setStatusI18n('status.error_prefix', null, e.message);
   } finally {
+    clearInterval(timer);
     btn.disabled = false;
   }
 }
@@ -2114,7 +2126,10 @@ function renderDrawerContents() {
             ${item.has_slides ? `<span data-has-slides="true" class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/35">${esc(t('drawer.badge_has_slides'))}</span>` : ''}
           </div>
         </div>
-        <button type="button" onclick="loadSavedLecture(${Number(item.id)})" class="btn-neon px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">${esc(t('drawer.load_lecture'))}</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="loadSavedLecture(${Number(item.id)})" class="btn-neon px-3 py-1.5 rounded-lg text-xs font-bold">${esc(t('drawer.load_lecture'))}</button>
+          <button type="button" onclick="deleteSavedLecture(${Number(item.id)})" title="${esc(t('drawer.delete_lecture'))}" aria-label="${esc(t('drawer.delete_lecture'))}" class="px-2 py-1.5 rounded-lg text-xs font-semibold text-rose-300 hover:text-rose-100 bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 transition">${esc(t('drawer.delete_lecture'))}</button>
+        </div>
       </div>
     `).join('');
   }
@@ -2133,6 +2148,26 @@ function renderDrawerContents() {
         ${g.example_sentence ? `<div class="text-[11px] text-[#b8d1c6] italic">${esc(t('drawer.example_prefix'))}: “${esc(g.example_sentence)}”</div>` : ''}
       </div>
     `).join('');
+  }
+}
+
+async function deleteSavedLecture(id) {
+  const item = cachedLectures.find(x => Number(x.id) === Number(id));
+  const title = item ? (item.title || item.file_name || `#${id}`) : `#${id}`;
+  if (!window.confirm(t('drawer.delete_confirm', { title }))) return;
+  try {
+    const res = await fetch(`/lectures/${Number(id)}`, { method: 'DELETE' });
+    if (!res.ok) {
+      let detail = 'Delete failed';
+      try { detail = (await res.json()).detail || detail; } catch (_) {}
+      throw new Error(detail);
+    }
+    if (Number(currentLectureId) === Number(id)) {
+      currentLectureId = null;
+    }
+    await switchDrawerTab('lectures');
+  } catch (e) {
+    setStatusI18n('status.error_prefix', null, e.message);
   }
 }
 

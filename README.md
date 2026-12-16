@@ -1,93 +1,98 @@
+[🇹🇼 繁體中文](README.md) | [🇻🇳 Tiếng Việt](README.vi.md)
+
 # StudyMate — 中文專業課程學習輔助系統
 
-**Master's Thesis Project:** 以 Web App 為基礎之國際學生中文專業課程學習輔助系統建置與評估  
-*(Xây dựng và đánh giá hệ thống Web App hỗ trợ học tập các môn chuyên ngành bằng tiếng Trung cho sinh viên quốc tế tại Đài Loan)*
+**碩士論文專題：** 以 Web App 為基礎之國際學生中文專業課程學習輔助系統建置與評估  
+*(Design, Implementation, and Evaluation of a Web-Based Learning Assistance System for International Students in Chinese-Taught Domain Courses)*
 
 ---
 
-## 1. Kiến trúc hệ thống (3-Layer Hybrid Architecture)
+## 1. 系統架構（三層式混合架構 / 3-Layer Hybrid Architecture）
 
-1. **Local ASR (Offline trên NVIDIA GTX 1650 4GB VRAM):**
-   - Mô hình: `Breeze-ASR-25` (`CTranslate2 INT8` + `Silero VAD` + `Hotwords` + `OpenCC("s2tw")`, cấu hình tại `app/config.py`).
-   - Backend: `FastAPI` (`app/main.py`) nạp model một lần trong `lifespan`, khóa luồng GPU bằng `asr_lock`, chuẩn hóa âm thanh/video qua `FFmpeg` (16 kHz mono WAV).
-2. **Controlled LLM Post-Processing (`app/llm_postprocess.py` + Từ điển chuyên ngành động):**
-   - Tích hợp Gemini API với cơ chế tự động failover tức thì (`gemini-2.5-flash`, cooldown thông minh cho `429`/`503`) và bộ phân tích JSON an toàn.
-   - **Layer 1 (Raw ASR):** Bảo toàn nguyên vẹn văn bản nhận diện gốc và mốc thời gian.
-   - **Layer 2 (Controlled Proofreading):** Bổ sung dấu câu Phồn thể Đài Loan, sửa lỗi đồng âm/code-switching có kiểm chứng đối chiếu (`validate_correction`), chuẩn hóa bí danh thuật ngữ mà không viết lại ý giảng viên.
-   - **Layer 3 (Contextual Terminology):** Trích xuất thuật ngữ chuyên ngành đã đối chiếu thực tế trên câu (`add_extracted_term`), kèm Pinyin, tiếng Anh, nghĩa tiếng Việt và giải thích theo ngữ cảnh bài giảng.
-3. **Tính năng Web App đã hoàn thiện (`/ui` — `app/static/index.html`, Dark Emerald 3 cột, 3 ngôn ngữ `vi / en / zh-TW`):**
-   - **Đa ngôn ngữ toàn diện:** Đồng bộ `107` khóa giao diện (`UI_I18N`) cho **Tiếng Việt (`vi`)**, **English (`en`)** và **繁體中文 (`zh-TW`)**.
-   - **Bộ chọn từ điển chuyên ngành động (`GET /glossaries`):** Tự động nạp danh sách từ điển môn học (`powerbi`, `database`, `auto`) và nối trực tiếp `glossary_id` vào `POST /enhance`.
-   - **Nạp Slide bài giảng & Slide RAG (`POST /slides/parse`):** Hỗ trợ tệp `.pdf` và `.pptx` (`app/slide_parser.py`), tự trích xuất nội dung từng trang cùng từ khóa chuyên ngành để cung cấp ngữ cảnh cho `/enhance` và `/ask`, lưu trữ bền vững trong SQLite (`slide_pages_json`, `slide_keywords_json`) và cho phép xem nhanh nội dung từng trang Slide ngay trên giao diện.
-   - **Hỏi đáp AI đa lượt theo ngữ cảnh (`POST /ask`):** Hỗ trợ lịch sử hội thoại nối tiếp (`history` tối đa 6 lượt), kết hợp 3 nguồn ngữ cảnh (Transcript + Slide RAG liên ngôn ngữ + Thuật ngữ), siết chống bịa đặt 3 ngôn ngữ, đính kèm trích dẫn bấm được `[MM:SS]` + `[Slide N]`, chip câu hỏi gợi ý (`suggested_questions`), định dạng markdown/mã/công thức, nút **Sao chép** và nút **Xóa hội thoại**.
-   - **Phụ đề tương tác & Tóm tắt ôn tập:** Trình phát audio dạng sóng tự động tô sáng đoạn phụ đề đang phát theo `timeupdate`, thanh tìm kiếm nhanh từ khóa liên ngôn ngữ kèm tô sáng `<mark>`, chuyển đổi Layer 1–2, khung **Tóm tắt cấu trúc & Thẻ ôn tập (Flashcards)** (`POST /summarize`).
-   - **Lưu trữ & Xuất dữ liệu (`app/database.py`):** SQLite cục bộ (`data/studymate.db`) lưu lịch sử bài giảng (`GET/DELETE /lectures`) và sổ tay thuật ngữ tích lũy (`GET /glossary`, xuất `CSV`), xuất học liệu `TXT`, `SRT` (Layer 1 & Layer 2), `JSON`; hỗ trợ truy cập từ xa P2P ổn định qua Tailscale (`start_tailscale.ps1`).
-4. **Đánh giá định lượng & Ngữ liệu đa môn học:**
-   - `scripts/evaluate_cer.py`: Đánh giá định lượng Lớp 1 vs. Lớp 2 với các chỉ số **CER**, **KER (Keyword Error Rate)**, **RERR** (chuẩn Zhang et al., *IEEE Access*, 2026), **Punctuation Recall / F1** và **Domain Term Accuracy**.
-   - `scripts/generate_domain_corpus.py` & `scripts/run_domain_eval.py`: Tự động sinh ngữ liệu bài giảng đa môn học cold-start (LLM + `edge-tts`) và chạy quy trình đánh giá định lượng đầu-cuối cho môn học mới.
-   - `scripts/verify_transcripts.py`: Đối chiếu 3 nguồn (`NotebookLM`, `Breeze ASR`, `Paraformer`), xuất báo cáo HTML cục bộ 3 ngôn ngữ (`vi / en / zh-TW`).
+1. **地端語音辨識（Local ASR，運行於 NVIDIA GTX 1650 4GB VRAM）：**
+   - 採用 `Breeze-ASR-25`（`CTranslate2 INT8` + `Silero VAD` + `Hotwords` + `OpenCC("s2tw")`，設定於 `app/config.py`）。
+   - 後端以 `FastAPI`（`app/main.py`）於 `lifespan` 單次載入模型，透過 `asr_lock` 序列化 GPU 推論，並以 `FFmpeg` 統一轉換課程音訊／影片為 16 kHz mono WAV。
+2. **受控式 LLM 後處理（`app/llm_postprocess.py` + 動態專業領域詞典）：**
+   - 整合 Gemini API 與即時故障轉移機制（優先穩定模型鏈 `gemini-2.5-flash` → `gemini-3.5-flash-lite` → `gemini-3.6-flash` → `gemini-3.7-flash`；針對 `429` 啟用 `300s` 冷卻、針對 `503`/`504`/`DEADLINE_EXCEEDED` 啟用 `120s` 冷卻）及容錯 JSON 解析器。
+   - **第一層（Raw ASR）：** 完整保留原始語音辨識逐字稿與時間軸。
+   - **第二層（Controlled Proofreading）：** 補上台灣繁體中文標點符號，並經嚴格比對驗證（`validate_correction`）修正同音誤辨與中英混用錯誤，忠實保留授課原意不改寫摘要。
+   - **第三層（Contextual Terminology）：** 從逐字稿中提取並驗證實際出現之專業術語（`add_extracted_term`），提供繁體標準詞、漢語拼音、英文對照、越文詞義及貼合課堂語境之白話解說。
+3. **完整 Web App 學習介面（`/ui` — `app/static/index.html`，Dark Emerald 三欄式介面，支援 `vi / en / zh-TW` 三語切換）：**
+   - **三語即時切換：** 完整同步 `109` 組介面語系鍵（`UI_I18N`），支援 **繁體中文（`zh-TW`）**、**Tiếng Việt（`vi`）** 與 **English（`en`）**。
+   - **動態專業領域詞典選擇器（`GET /glossaries`）：** 自動載入領域詞典清單（`powerbi`、`database`、`auto`）並透過 `glossary_id` 直接串接 `POST /enhance`。
+   - **課程投影片上傳與 Slide RAG（`POST /slides/parse`）：** 支援 `.pdf` 與 `.pptx`（`app/slide_parser.py`），自動擷取各頁內容與專業關鍵字，強化 `/enhance` 與 `/ask` 語境，持久儲存於 SQLite（`slide_pages_json`、`slide_keywords_json`），並提供頁內快速預覽。
+   - **多輪語境式 AI 問答（`POST /ask`）：** 支援最多 6 輪連續追問歷史（`history`），融合三方知識源（逐字稿 + 跨語言 Slide RAG + 課程術語表）並落實三語防幻覺規範；回答內嵌可點擊跳轉之 `[MM:SS]` 時間戳記與 `[Slide N]` 投影片標籤、延伸提問建議按鈕（`suggested_questions`）、Markdown／程式碼／公式排版、一鍵**複製**與**清除對話**功能。
+   - **互動式逐字稿與課後複習：** 波形音訊播放器支援 `timeupdate` 自動高亮當前朗讀段落、跨語言關鍵字快速篩選與 `<mark>` 高亮、第一／二層逐字稿切換、結構化**重點摘要與複習閃卡**（`POST /summarize`），以及轉錄／校對處理之即時秒數計時 `(Xs)`。
+   - **本機學習紀錄與匯出（`app/database.py`）：** SQLite（`data/studymate.db`）保存課程歷史紀錄（支援載入與確認刪除 `DELETE /lectures/{id}`）與累積專業詞彙本（`GET /glossary`、匯出 `CSV`）；支援匯出 `TXT`、`SRT`（原始與校對版）與 `JSON`，並可透過 Tailscale（`start_tailscale.ps1`）建立穩定 P2P 遠端存取。
+4. **量化評估與跨領域語料自動化管線：**
+   - `scripts/evaluate_cer.py`：針對第一層與第二層逐字稿量化計算 **CER**、**KER（Keyword Error Rate）**、**RERR**（依循 Zhang et al., *IEEE Access*, 2026）、**標點符號 Recall / F1** 與 **Domain Term Accuracy**。
+   - `scripts/generate_domain_corpus.py` 與 `scripts/run_domain_eval.py`：以 LLM + `edge-tts` 自動生成冷啟動（cold-start）專業領域測試語料並執行端到端量化評估。
+   - `scripts/verify_transcripts.py`：比對三方來源（`NotebookLM`、`Breeze ASR`、`Paraformer`）並輸出三語本機 HTML 驗證報告。
 
 ---
 
-## 2. Kết quả thực nghiệm định lượng
+## 2. 量化實驗結果
 
-### 2.1. So sánh cấu hình `beam_size` trên Breeze ASR 25 (Bài giảng Power BI 890.81s / ~14p51s, GTX 1650 4GB)
-*(Nguồn dữ liệu: `benchmark_out/beam_study_20261215/`, INT8, VAD=True, OpenCC=`s2t`)*
+### 2.1. Breeze ASR 25 之 `beam_size` 效能比較（Power BI 實錄課程 890.81 秒 / 約 14 分 51 秒，GTX 1650 4GB）
+*(資料來源：`benchmark_out/beam_study_20261215/`，INT8、VAD=True、OpenCC=`s2t`)*
 
-| Cấu hình | Nạp model | Thời gian nhận diện | Tốc độ | RTF | Peak VRAM | CER (`s2t`) | CER (`s2twp` đồng bộ từ vựng) | Term Recall | English Recall |
+| 設定組態 | 模型載入 | 辨識耗時 | 速度倍率 | RTF | Peak VRAM | CER (`s2t`) | CER (`s2twp` 詞彙統一) | Term Recall | English Recall |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Breeze INT8 (`beam=1`)** | 2.58s | **143.32s** | **6.22x** | **0.1609** | **2,307 MB** | **1.57%** | **1.57%** | **100.00%** | 83.33% |
 | **Breeze INT8 (`beam=3`)** | 2.42s | 196.48s | 4.53x | 0.2206 | 2,339 MB | 1.71% | 1.71% | **100.00%** | 83.33% |
 | **Breeze INT8 (`beam=5`)** | 2.43s | 220.68s | 4.04x | 0.2477 | 2,403 MB | 1.73% | 1.73% | **100.00%** | 83.33% |
 
-### 2.2. So sánh toàn hệ thống với các mô hình đối chiếu (Chuẩn hóa đồng bộ Phồn thể Đài Loan)
+### 2.2. 全系統與主流對照模型比較（統一轉換為台灣繁體標準）
 
-| Hệ thống / Mô hình | Thời gian chạy | Tốc độ | RTF | Peak VRAM | CER (%) | S / D / I | Term Recall | English Recall |
+| 系統／模型 | 辨識耗時 | 速度倍率 | RTF | Peak VRAM | CER (%) | S / D / I | Term Recall | English Recall |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **StudyMate (Breeze INT8 + Gemini 3-Layer)** | ASR + 4 lô LLM | — | — | — | **0.97%** | **23 / 14 / 5** | **100.00%** | **100.00%** |
+| **StudyMate（Breeze INT8 + Gemini 三層後處理）** | ASR + 4 批次 LLM | — | — | — | **0.97%** | **23 / 14 / 5** | **100.00%** | **100.00%** |
 | **Breeze-ASR-25 INT8 (`beam=1`)** | 143.32s | 6.22x | 0.1609 | 2,307 MB | 1.57% | 38 / 11 / 19 | 96.15%–100% | 83.33% |
 | **Qwen3-ASR-0.6B (FP16)** | 359.23s | 2.48x | 0.4033 | 2,247 MB | 3.34% | 97 / 40 / 8 | 96.15% | 100.00% |
 | **FunASR Paraformer** | — | — | — | — | 4.22% | 121 / 49 / 13 | 84.62% | 91.67% |
 | **SenseVoiceSmall** | — | — | — | — | 5.18% | 130 / 71 / 24 | 92.31% | 83.33% |
 
-### 2.3. Đánh giá đối chứng hậu xử lý Lớp 1 → Lớp 2 trên 2 lĩnh vực chuyên ngành
-*(Chuẩn hóa đối chiếu OpenCC `s2twp`; chỉ số KER & RERR theo phương pháp đánh giá bài toán cold-start của Zhang et al., IEEE Access, 2026)*
+### 2.3. 跨兩大專業領域之第一層 → 第二層後處理對照評估
+*(對照標準化採用 OpenCC `s2twp`；冷啟動語料建置與 KER／RERR 指標依循 Zhang et al., IEEE Access, 2026)*
 
-| Lĩnh vực & Nguồn ngữ liệu | Phiên bản | CER (%) | RERR (CER) | KER (%) | RERR (KER) | Punctuation F1 (%) | Domain Term Accuracy (%) |
+| 專業領域與語料來源 | 逐字稿版本 | CER (%) | RERR (CER) | KER (%) | RERR (KER) | Punctuation F1 (%) | Domain Term Accuracy (%) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Power BI (商業智慧)**<br>Âm thanh lớp học thực tế (`4,340` ký tự, `351` dấu câu, `94` lượt thuật ngữ)<br>*Nguồn:* `benchmark_out/thesis_layer1_vs_layer2_eval.md` | Layer 1 (Raw ASR)<br>**Layer 2 (Gemini + Glossary)** | 1.68%<br>**0.97%** | **+42.26%**<br>(`-0.71%`) | 5.32%<br>**3.19%** | **+40.04%**<br>(`-2.13%`) | 0.00%<br>**80.56%** | 88.46% (`23/26`)<br>**96.15% (`25/26`)** |
-| **Hệ quản trị CSDL (資料庫系統)**<br>Ngữ liệu sinh tự động LLM + Edge-TTS (`601` ký tự, `39` dấu câu, `20` lượt thuật ngữ)<br>*Nguồn:* `benchmark_out/thesis_database_eval.md` | Layer 1 (Raw ASR)<br>**Layer 2 (Gemini + Glossary)** | 2.33%<br>**0.00%** | **+100.00%**<br>(`-2.33%`) | 45.00%<br>**5.00%** | **+88.89%**<br>(`-40.00%`) | 0.00%<br>**98.73%** | 60.00% (`12/20`)<br>**100.00% (`20/20`)** |
+| **Power BI（商業智慧）**<br>真實課堂錄音（`4,340` 標準化字元、`351` 標點、`94` 術語人次）<br>*報告來源：* `benchmark_out/thesis_layer1_vs_layer2_eval.md` | Layer 1（Raw ASR）<br>**Layer 2（Gemini + Glossary）** | 1.68%<br>**0.97%** | **+42.26%**<br>(`-0.71%`) | 5.32%<br>**3.19%** | **+40.04%**<br>(`-2.13%`) | 0.00%<br>**80.56%** | 88.46% (`23/26`)<br>**96.15% (`25/26`)** |
+| **資料庫系統（Database Systems）**<br>LLM + Edge-TTS 自動生成冷啟動語料（`601` 字元、`39` 標點、`20` 術語人次）<br>*報告來源：* `benchmark_out/thesis_database_eval.md` | Layer 1（Raw ASR）<br>**Layer 2（Gemini + Glossary）** | 2.33%<br>**0.00%** | **+100.00%**<br>(`-2.33%`) | 45.00%<br>**5.00%** | **+88.89%**<br>(`-40.00%`) | 0.00%<br>**98.73%** | 60.00% (`12/20`)<br>**100.00% (`20/20`)** |
 
 ---
 
-## 3. Kiểm thử & Chất lượng (Quality Assurance)
+## 3. 測試驗證與品質保證（Quality Assurance）
 
-| Hạng mục kiểm thử | Công cụ / Phạm vi | Trạng thái |
+| 測試項目 | 工具與驗證範圍 | 驗證結果 |
 | :--- | :--- | :---: |
-| **Unit & Integration Tests** (`tests/`) | ASR/LLM post-processing, Slide parser, SQLite CRUD, Glossary API, Multi-turn Q&A, Domain corpus | **47 / 47 PASS** |
-| **Playwright E2E trên trình duyệt thật** (`scripts/e2e_smoke.py`) | `i18n` (3 ngôn ngữ + `#glossarySelect`), `slide_upload` (`.pdf`/`.pptx`/`.txt`), `transcript_search` (`<mark>`), `enhance`, `ask_citation` (2 lượt + chip gợi ý + Sao chép + Xóa hội thoại), `summarize_history`, `console_net` | **7 / 7 PASS**<br>(`0` console / HTTP `500`/`422`) |
+| **單元與整合測試**（`tests/`） | ASR／LLM 後處理與故障轉移、Slide 解析器、SQLite CRUD、詞典 API、多輪問答、跨領域語料生成 | **47 / 47 PASS** |
+| **Playwright 真實瀏覽器 E2E 測試**（`scripts/e2e_smoke.py`） | `i18n`（三語與 `#glossarySelect`）、`slide_upload`（`.pdf`/`.pptx`/`.txt`）、`transcript_search`（`<mark>`）、`enhance`、`ask_citation`（2 輪追問 + 建議提問 + 複製 + 清除對話）、`summarize_history`、`console_net` | **7 / 7 PASS**<br>（`0` Console / HTTP `500`/`422` 錯誤） |
 
 ---
 
-## 4. Hướng dẫn khởi chạy nhanh (PowerShell)
+## 4. 安裝與快速啟動指南（PowerShell）
 
 ```powershell
-# 1. Khởi động Web App StudyMate (sau khi cấu hình .env theo .env.example)
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-# Mở giao diện học tập tại: http://127.0.0.1:8000/ui
-# Kiểm tra trạng thái hệ thống: http://127.0.0.1:8000/health
+# 0. 環境設定：依 .env.example 建立 .env 並填入 GEMINI_API_KEY
+Copy-Item .env.example .env
 
-# 2. Chạy toàn bộ kiểm thử đơn vị & tích hợp (47/47 PASS)
+# 1. 啟動 StudyMate Web App
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+# 學習介面網址：http://127.0.0.1:8000/ui
+# 系統健康檢查：http://127.0.0.1:8000/health
+
+# 2. 執行完整單元與整合測試（47/47 PASS）
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 
-# 3. Chạy kiểm thử E2E trên trình duyệt thật Chromium (khi server đang chạy ở cổng 8000)
+# 3. 執行 Playwright 真實瀏覽器 E2E 驗收測試（需先啟動 port 8000 伺服器）
 .\.venv\Scripts\python.exe scripts/e2e_smoke.py --base-url http://127.0.0.1:8000
 
-# 4. Sinh ngữ liệu chuyên ngành cold-start (LLM + Edge-TTS) & chạy đánh giá định lượng đa môn
+# 4. 生成跨領域冷啟動語料（LLM + Edge-TTS）並執行跨科量化評估
 .\.venv\Scripts\python.exe scripts/generate_domain_corpus.py --help
 .\.venv\Scripts\python.exe scripts/run_domain_eval.py --help
 
-# 5. Tạo báo cáo đối chiếu & xác minh Transcript (HTML 3 ngôn ngữ vi / en / zh-TW)
+# 5. 產生三方逐字稿比對驗證報告（繁體中文 / 越文 / 英文 HTML）
 .\.venv\Scripts\python.exe .\scripts\verify_transcripts.py `
     --notebooklm .\results\reference_powerbi.txt `
     --breeze .\benchmark_out\beam_study_20261215\breeze_int8_beam1.json `
