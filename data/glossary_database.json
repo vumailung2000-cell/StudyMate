@@ -1,0 +1,145 @@
+{
+  "course_name": "資料庫系統（關聯式資料庫與 SQL）",
+  "terms": [
+    {
+      "zh": "關聯式資料庫",
+      "pinyin": "guān lián shì zī liào kù",
+      "en": "Relational Database",
+      "vi": "Cơ sở dữ liệu quan hệ tổ chức dữ liệu theo các bảng liên kết",
+      "aliases": ["關係型數據庫", "關聯資料庫"]
+    },
+    {
+      "zh": "資料庫管理系統",
+      "pinyin": "zī liào kù guǎn lǐ xì tǒng",
+      "en": "Database Management System (DBMS)",
+      "vi": "Hệ quản trị cơ sở dữ liệu (DBMS)",
+      "aliases": ["數據庫管理系統", "DBMS"]
+    },
+    {
+      "zh": "實體關聯模型",
+      "pinyin": "shí tǐ guān lián mó xíng",
+      "en": "Entity-Relationship Model (ER Model)",
+      "vi": "Mô hình thực thể - liên kết dùng trong thiết kế cơ sở dữ liệu",
+      "aliases": ["ER 模型", "實體關聯圖"]
+    },
+    {
+      "zh": "正規化",
+      "pinyin": "zhèng guī huà",
+      "en": "Normalization",
+      "vi": "Chuẩn hóa lược đồ bảng để giảm dư thừa và tránh dị thường dữ liệu",
+      "aliases": ["規範化", "正規化形式"]
+    },
+    {
+      "zh": "主鍵",
+      "pinyin": "zhǔ jiàn",
+      "en": "Primary Key",
+      "vi": "Khóa chính định danh duy nhất mỗi bản ghi trong bảng",
+      "aliases": ["主索引鍵", "PK"]
+    },
+    {
+      "zh": "外鍵",
+      "pinyin": "wài jiàn",
+      "en": "Foreign Key",
+      "vi": "Khóa ngoại tham chiếu tới khóa chính của bảng khác",
+      "aliases": ["外部鍵", "外來鍵", "FK"]
+    },
+    {
+      "zh": "參照完整性",
+      "pinyin": "cān zhào wán zhěng xìng",
+      "en": "Referential Integrity",
+      "vi": "Tính toàn vẹn tham chiếu đảm bảo khóa ngoại luôn khớp bản ghi hợp lệ",
+      "aliases": ["參考完整性"]
+    },
+    {
+      "zh": "關聯式代數",
+      "pinyin": "guān lián shì dài shù",
+      "en": "Relational Algebra",
+      "vi": "Đại số quan hệ (chọn, chiếu, kết nối) làm nền tảng lý thuyết cho SQL",
+      "aliases": ["關係代數"]
+    },
+    {
+      "zh": "SQL 查詢",
+      "pinyin": "SQL chá xún",
+      "en": "SQL Query",
+      "vi": "Câu lệnh truy vấn dữ liệu bằng ngôn ngữ SQL",
+      "aliases": ["結構化查詢語言", "SQL 語法"]
+    },
+    {
+      "zh": "聯結運算",
+      "pinyin": "lián jié yùn suàn",
+      "en": "Join Operation",
+      "vi": "Phép nối (JOIN) kết hợp dữ liệu từ nhiều bảng theo điều kiện khóa",
+      "aliases": ["連接運算", "JOIN 運算"]
+    },
+    {
+      "zh": "視觀表",
+      "pinyin": "shì guān biǎo",
+      "en": "View",
+      "vi": "Bảng ảo được định nghĩa từ một câu truy vấn SELECT",
+      "aliases": ["檢視表", "視圖"]
+    },
+    {
+      "zh": "索引",
+      "pinyin": "suǒ yǐn",
+      "en": "Index",
+      "vi": "Chỉ mục giúp tăng tốc độ tìm kiếm bản ghi trong bảng lớn",
+      "aliases": ["資料索引"]
+    },
+    {
+      "zh": "B+ 樹索引",
+      "pinyin": "B+ shù suǒ yǐn",
+      "en": "B+ Tree Index",
+      "vi": "Cấu trúc chỉ mục cây B+ phổ biến cho truy vấn phạm vi trên đĩa",
+      "aliases": ["B+Tree", "B 加樹索引"]
+    },
+    {
+      "zh": "預存程序",
+      "pinyin": "yù cún chéng xù",
+      "en": "Stored Procedure",
+      "vi": "Thủ tục lưu trữ gồm tập lệnh SQL biên dịch sẵn trong máy chủ CSDL",
+      "aliases": ["存儲過程", "儲存程序"]
+    },
+    {
+      "zh": "觸發程序",
+      "pinyin": "chù fā chéng xù",
+      "en": "Trigger",
+      "vi": "Trình kích hoạt tự động thực thi khi xảy ra INSERT/UPDATE/DELETE",
+      "aliases": ["觸發器"]
+    },
+    {
+      "zh": "交易處理",
+      "pinyin": "jiāo yì chǔ lǐ",
+      "en": "Transaction Processing",
+      "vi": "Xử lý giao tác đảm bảo một nhóm thao tác hoàn tất trọn vẹn hoặc hoàn tác",
+      "aliases": ["事務處理", "資料庫交易"]
+    },
+    {
+      "zh": "ACID 特性",
+      "pinyin": "ACID tè xìng",
+      "en": "ACID Properties",
+      "vi": "Bốn đặc tính giao tác: Nguyên tử, Nhất quán, Cô lập và Bền vững",
+      "aliases": ["ACID 原則", "交易特性"]
+    },
+    {
+      "zh": "併發控制",
+      "pinyin": "bìng fā kòng zhì",
+      "en": "Concurrency Control",
+      "vi": "Kiểm soát đồng thời giúp nhiều giao tác chạy song song không xung đột",
+      "aliases": ["並行控制", "同作控制"]
+    },
+    {
+      "zh": "鎖定協定",
+      "pinyin": "suǒ dìng xié dìng",
+      "en": "Locking Protocol",
+      "vi": "Giao thức khóa (như Two-Phase Locking) bảo vệ dữ liệu khi truy cập đồng thời",
+      "aliases": ["兩階段鎖定", "鎖定機制"]
+    },
+    {
+      "zh": "死結",
+      "pinyin": "sǐ jié",
+      "en": "Deadlock",
+      "vi": "Tắc nghẽn vòng tròn khi các giao tác chờ khóa lẫn nhau vô hạn",
+      "aliases": ["死鎖", "僵局"]
+    }
+  ]
+}

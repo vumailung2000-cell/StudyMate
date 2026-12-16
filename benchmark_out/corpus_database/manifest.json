@@ -1,0 +1,38 @@
+{
+  "course_name": "資料庫系統（關聯式資料庫與 SQL）",
+  "glossary_path": "data\\glossary_database.json",
+  "mode": "gemini_llm",
+  "voice": "zh-TW-HsiaoChenNeural",
+  "num_sentences": 15,
+  "total_glossary_terms": 20,
+  "terms_used_count": 20,
+  "terms_used": [
+    "關聯式資料庫",
+    "資料庫管理系統",
+    "實體關聯模型",
+    "正規化",
+    "主鍵",
+    "外來鍵",
+    "參照完整性",
+    "關聯式代數",
+    "SQL 查詢",
+    "聯結運算",
+    "視觀表",
+    "索引",
+    "B+ 樹索引",
+    "預存程式",
+    "觸發程式",
+    "交易處理",
+    "ACID 特性",
+    "併發控制",
+    "鎖定協定",
+    "死結"
+  ],
+  "files": {
+    "reference_with_punct": "reference_with_punct.txt",
+    "reference_raw": "reference_raw.txt",
+    "audio_mp3": "synthetic_lecture.mp3",
+    "audio_wav": "synthetic_lecture.wav"
+  },
+  "created_at": "2026-12-16T11:19:56"
+}

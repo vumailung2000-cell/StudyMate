@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -12,11 +13,67 @@ ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 
+_GLOSSARY_ID_RE = re.compile(r"^[a-z0-9_-]+$")
+AUTO_GLOSSARY_PATH = Path("__studymate_auto_glossary__")
+
+
 def load_glossary(glossary_path: Optional[Path] = None) -> Dict[str, Any]:
-    path = glossary_path or (ROOT / "data" / "glossary_powerbi.json")
+    path = Path(glossary_path) if glossary_path is not None else (ROOT / "data" / "glossary_powerbi.json")
     if not path.exists():
         return {"course_name": "資訊管理專業課程", "terms": []}
     return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def list_available_glossaries(data_dir: Optional[Path] = None) -> List[Dict[str, Any]]:
+    """Scan data/glossary_*.json and append the 'auto' slide/custom-keyword option."""
+    target_dir = Path(data_dir) if data_dir is not None else (ROOT / "data")
+    items: List[Dict[str, Any]] = []
+    if target_dir.is_dir():
+        for file_path in sorted(target_dir.glob("glossary_*.json")):
+            gid = file_path.stem.removeprefix("glossary_").strip().lower()
+            if not gid or not _GLOSSARY_ID_RE.match(gid):
+                continue
+            try:
+                payload = json.loads(file_path.read_text(encoding="utf-8-sig"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            course_name = str(payload.get("course_name") or gid).strip()
+            terms = payload.get("terms") or []
+            items.append(
+                {
+                    "id": gid,
+                    "course_name": course_name,
+                    "term_count": len(terms) if isinstance(terms, list) else 0,
+                }
+            )
+    items.sort(key=lambda item: (0 if item["id"] == "powerbi" else 1, item["id"]))
+    items.append(
+        {
+            "id": "auto",
+            "course_name": "自動偵測（僅使用投影片／自訂關鍵字）",
+            "term_count": 0,
+        }
+    )
+    return items
+
+
+def resolve_glossary_path(
+    glossary_id: Optional[str] = None,
+    data_dir: Optional[Path] = None,
+) -> Optional[Path]:
+    """Map a glossary_id (e.g. 'powerbi', 'database', 'auto') to its glossary JSON path."""
+    if glossary_id is None or not str(glossary_id).strip():
+        return None
+    gid = str(glossary_id).strip().lower()
+    if gid == "auto":
+        return AUTO_GLOSSARY_PATH
+    if not _GLOSSARY_ID_RE.match(gid):
+        raise ValueError(f"Invalid glossary_id: '{glossary_id}'")
+    target_dir = Path(data_dir) if data_dir is not None else (ROOT / "data")
+    path = target_dir / f"glossary_{gid}.json"
+    if not path.is_file():
+        raise FileNotFoundError(f"Glossary '{gid}' not found.")
+    return path
 
 
 def build_prompt(
@@ -91,15 +148,103 @@ def build_prompt(
 """
 
 
+_GEMINI_HTTP_TIMEOUT_MS = 25_000
+_MODEL_COOLDOWN_429_SEC = 300.0
+_MODEL_COOLDOWN_503_SEC = 120.0
+_MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
+
+
+def _strip_markdown_fence(text: str) -> str:
+    cleaned = (text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    return cleaned.strip()
+
+
+def _parse_gemini_json(raw_text: str) -> Dict[str, Any]:
+    """Parse Gemini JSON safely; recover clean answer text if quotes/newlines/truncation break syntax."""
+    text = _strip_markdown_fence(raw_text)
+    if not text:
+        return {"answer": ""}
+
+    for candidate in (text,):
+        try:
+            parsed = json.loads(candidate)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+        try:
+            parsed = json.loads(candidate, strict=False)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
+    start, end = text.find("{"), text.rfind("}")
+    if start != -1 and end > start:
+        sliced = re.sub(r",\s*([}\]])", r"\1", text[start : end + 1])
+        try:
+            parsed = json.loads(sliced, strict=False)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
+    # Fallback recovery for truncated or unescaped-quote JSON responses
+    recovered: Dict[str, Any] = {"_recovered_from_malformed_json": True}
+    ans_match = re.search(
+        r'"answer"\s*:\s*"(.*?)(?:"\s*,\s*"(?:citations|suggested_questions)"|"\s*}\s*$|$)',
+        text,
+        flags=re.DOTALL,
+    )
+    if ans_match:
+        ans_raw = ans_match.group(1)
+        ans_clean = (
+            ans_raw.replace('\\"', '"')
+            .replace("\\n", "\n")
+            .replace("\\t", "\t")
+            .replace("\\\\", "\\")
+            .strip()
+        )
+        recovered["answer"] = ans_clean
+    else:
+        recovered["answer"] = text
+
+    cit_matches = re.findall(
+        r'\{\s*"timestamp"\s*:\s*"([^"]+)"\s*,\s*"quote"\s*:\s*"([^"]*)"\s*\}',
+        text,
+        flags=re.DOTALL,
+    )
+    if cit_matches:
+        recovered["citations"] = [
+            {"timestamp": ts.strip(), "quote": q.strip()} for ts, q in cit_matches
+        ]
+
+    sq_match = re.search(r'"suggested_questions"\s*:\s*\[(.*?)\]', text, flags=re.DOTALL)
+    if sq_match:
+        sq_items = re.findall(r'"((?:[^"\\]|\\.)+)"', sq_match.group(1))
+        if sq_items:
+            recovered["suggested_questions"] = [
+                s.replace('\\"', '"').strip() for s in sq_items if s.strip()
+            ]
+
+    return recovered
+
+
 def call_gemini_json(client: genai.Client, model_name: str, prompt: str, retries: int = 2) -> Dict[str, Any]:
-    # Tu dong chuyen model du phong neu model chinh bi 503 (qua tai) hoac 429 (het luot)
+    # Put gemini-2.5-flash immediately after primary model so 429/503 fails over in <1s without retry loops
     fallback_chain = []
-    for m in [model_name, "gemini-3.6-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"]:
+    for m in [model_name, "gemini-2.5-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]:
         if m and m not in fallback_chain:
             fallback_chain.append(m)
 
+    now = time.monotonic()
+    candidates = [m for m in fallback_chain if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now] or fallback_chain
+
     last_err = None
-    for m in fallback_chain:
+    for m in candidates:
         for attempt in range(1, retries + 1):
             try:
                 response = client.models.generate_content(
@@ -110,22 +255,33 @@ def call_gemini_json(client: genai.Client, model_name: str, prompt: str, retries
                         response_mime_type="application/json",
                     ),
                 )
-                text = (response.text or "").strip()
-                if text.startswith("```"):
-                    text = text.strip("`")
-                    if text.startswith("json"):
-                        text = text[4:].strip()
                 if m != model_name:
                     print(f"  [Du phong] Da xu ly thanh cong bang {m}")
-                return json.loads(text)
+                return _parse_gemini_json(response.text or "")
             except Exception as e:
                 last_err = e
                 msg = str(e)
+                msg_low = msg.lower()
                 print(f"  [Canh bao] {m} (lan {attempt}/{retries}) loi: {msg[:120]}")
-                if "limit: 0" in msg or "404" in msg or "503" in msg or "UNAVAILABLE" in msg:
+                if any(tok in msg_low for tok in ("429", "resource_exhausted", "limit: 0", "quota")):
+                    _MODEL_COOLDOWN_UNTIL[m] = time.monotonic() + _MODEL_COOLDOWN_429_SEC
+                    break
+                if any(
+                    tok in msg_low
+                    for tok in (
+                        "503",
+                        "unavailable",
+                        "404",
+                        "not_found",
+                        "timeout",
+                        "timed out",
+                        "deadline_exceeded",
+                    )
+                ):
+                    _MODEL_COOLDOWN_UNTIL[m] = time.monotonic() + _MODEL_COOLDOWN_503_SEC
                     break
                 if attempt < retries:
-                    time.sleep(1.5 * attempt)
+                    time.sleep(0.8 * attempt)
     raise last_err
 
 
@@ -305,15 +461,11 @@ def enhance_transcript(
     extra_keywords: Optional[List[str]] = None,
     slide_keywords: Optional[List[str]] = None,
     batch_size: int = 70,
+    glossary_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key or api_key == "DAN_KEY_CUA_BAN_VAO_DAY":
-        raise RuntimeError("Chưa cấu hình GEMINI_API_KEY trong file .env")
+    client, model_name = _get_gemini_client()
 
-    model_name = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
-    client = genai.Client(api_key=api_key)
-
-    glossary = load_glossary()
+    glossary = load_glossary(glossary_path)
     final_course = course_name or glossary.get("course_name", "商業智慧與 Power BI")
     glossary_terms = list(glossary.get("terms", []))
 
@@ -410,8 +562,11 @@ def _get_gemini_client() -> tuple[genai.Client, str]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key or api_key == "DAN_KEY_CUA_BAN_VAO_DAY":
         raise RuntimeError("Chưa cấu hình GEMINI_API_KEY trong file .env")
-    model_name = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
-    return genai.Client(api_key=api_key), model_name
+    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=_GEMINI_HTTP_TIMEOUT_MS),
+    ), model_name
 
 
 def _lang_instruction(ui_lang: str) -> str:
@@ -422,15 +577,98 @@ def _lang_instruction(ui_lang: str) -> str:
     return "Trả lời bằng tiếng Việt dễ hiểu cho sinh viên quốc tế (giữ nguyên thuật ngữ tiếng Trung Phồn thể / tiếng Anh trong ngoặc)."
 
 
+def _not_found_instruction(ui_lang: str) -> str:
+    if ui_lang == "en":
+        return "If the lecture and slides do not cover this question, state clearly: 'The current lecture and slides do not cover this topic.' Never speculate or fabricate."
+    if ui_lang == "zh-TW":
+        return "若課程逐字稿與投影片皆未提及此內容，請明確回答：「目前的課程逐字稿與投影片尚未提及此內容。」絕不猜測或憑空捏造。"
+    return "Nếu bài giảng và slide không đề cập đến thông tin này, hãy nói rõ: 'Bài giảng và slide hiện tại chưa đề cập đến nội dung này.' — tuyệt đối không suy đoán hay bịa đặt."
+
+
+def _format_chat_history(history: Optional[List[Dict[str, str]]], max_turns: int = 6) -> tuple[str, str]:
+    """Normalize up to max_turns recent Q&A turns into prompt text and extra RAG query terms."""
+    if not history:
+        return "", ""
+    lines: List[str] = []
+    recent_user_queries: List[str] = []
+    is_role_based = any(isinstance(m, dict) and "role" in m for m in history)
+    trimmed = history[-(max_turns * 2) :] if is_role_based else history[-max_turns:]
+
+    for item in trimmed:
+        if not isinstance(item, dict):
+            continue
+        if "role" in item:
+            role = str(item.get("role") or "").strip().lower()
+            content = str(item.get("content") or "").strip()[:400]
+            if not content:
+                continue
+            label = "學生" if role == "user" else "助教"
+            lines.append(f"{label}：{content}")
+            if role == "user":
+                recent_user_queries.append(content)
+        else:
+            q_txt = str(item.get("question") or "").strip()[:300]
+            a_txt = str(item.get("answer") or "").strip()[:400]
+            if q_txt:
+                lines.append(f"學生：{q_txt}")
+                recent_user_queries.append(q_txt)
+            if a_txt:
+                lines.append(f"助教：{a_txt}")
+
+    extra_query = " ".join(recent_user_queries[-2:])
+    return "\n".join(lines), extra_query
+
+
+def _select_relevant_segments(
+    segments: List[Dict[str, Any]],
+    query: str,
+    max_segments: int = 60,
+) -> List[Dict[str, Any]]:
+    """Return all segments for short/medium lectures, or top relevant segments + neighbors for long ones."""
+    if len(segments) <= max_segments:
+        return segments
+
+    from app.slide_parser import _tokenize_for_rag
+
+    q_tokens = _tokenize_for_rag(query)
+    if not q_tokens:
+        return segments[:max_segments]
+
+    scored: List[tuple[float, int]] = []
+    for idx, seg in enumerate(segments):
+        txt = str(seg.get("text_clean") or seg.get("text_raw") or seg.get("text") or "")
+        doc_tokens = _tokenize_for_rag(txt)
+        score = sum(
+            (2.5 if tok.startswith("en:") else 2.0 if tok.startswith("c2:") else 0.5) * q_tf
+            for tok, q_tf in q_tokens.items()
+            if doc_tokens.get(tok, 0) > 0
+        )
+        scored.append((score, idx))
+
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    chosen_indices: set[int] = set()
+    for score, idx in scored:
+        if score <= 0 and len(chosen_indices) >= 20:
+            break
+        for neighbor in (idx - 1, idx, idx + 1):
+            if 0 <= neighbor < len(segments):
+                chosen_indices.add(neighbor)
+        if len(chosen_indices) >= max_segments:
+            break
+
+    return [segments[i] for i in sorted(chosen_indices)]
+
+
 def answer_lecture_question(
     segments: List[Dict[str, Any]],
     question: str,
     course_name: str = "商業智慧與 Power BI（資料視覺化）",
     ui_lang: str = "vi",
     slide_pages: Optional[List[Dict[str, Any]]] = None,
+    history: Optional[List[Dict[str, str]]] = None,
+    terms: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Contextual Q&A grounded strictly in lecture segments (and optional slide RAG context)."""
-    import re
+    """Contextual Q&A grounded strictly in lecture segments, slide RAG context, and extracted terms."""
     from app.slide_parser import build_slide_rag_context
 
     q_clean = (question or "").strip()
@@ -441,25 +679,59 @@ def answer_lecture_question(
 
     client, model_name = _get_gemini_client()
 
+    history_block_text, history_query = _format_chat_history(history, max_turns=6)
+    rag_query = f"{history_query} {q_clean}".strip() if history_query else q_clean
+
+    # Cross-lingual bridge: expand Vietnamese/English term mentions in query with their zh/en forms for Slide RAG
+    if terms:
+        q_low = rag_query.casefold()
+        extra_rag_terms: List[str] = []
+        for t in terms:
+            if not isinstance(t, dict):
+                continue
+            vi = str(t.get("meaning_vi") or "").strip()
+            en = str(t.get("term_en") or "").strip()
+            zh = str(t.get("term_zh") or "").strip()
+            if (vi and vi.casefold() in q_low) or (en and en.casefold() in q_low):
+                if zh:
+                    extra_rag_terms.append(zh)
+                if en:
+                    extra_rag_terms.append(en)
+        if extra_rag_terms:
+            rag_query = f"{rag_query} {' '.join(extra_rag_terms)}"
+
+    selected_segments = _select_relevant_segments(segments, rag_query)
     lines = []
-    for seg in segments:
+    for seg in selected_segments:
         start_sec = float(seg.get("start") or 0.0)
         txt = str(seg.get("text_clean") or seg.get("text_raw") or seg.get("text") or "").strip()
         if txt:
             lines.append(f"[{_format_timestamp(start_sec)}] {txt}")
 
     transcript_context = "\n".join(lines)
-    slide_context = build_slide_rag_context(slide_pages or [], q_clean, top_k=4) if slide_pages else ""
+    slide_context = build_slide_rag_context(slide_pages or [], rag_query, top_k=4) if slide_pages else ""
 
+    term_lines = []
+    for t in (terms or [])[:30]:
+        if not isinstance(t, dict) or not t.get("term_zh"):
+            continue
+        zh = str(t.get("term_zh") or "").strip()
+        en = str(t.get("term_en") or "").strip()
+        vi = str(t.get("meaning_vi") or "").strip()
+        term_lines.append(f"- {zh}" + (f" ({en})" if en else "") + (f": {vi}" if vi else ""))
+    terms_block = f"\n\n【課程專業術語表】：\n" + "\n".join(term_lines) if term_lines else ""
+    history_block = f"\n\n【最近對話紀錄（供理解追問脈絡）】：\n{history_block_text}" if history_block_text else ""
+
+    not_found_rule = _not_found_instruction(ui_lang)
     if slide_context:
         source_rule = (
-            "1. 只能依據【課程逐字稿】與【相關投影片內容】作答；若兩者皆未提及，請誠實說明課堂未提到，絕不憑空捏造。\n"
+            f"1. **嚴格禁止憑空捏造**：只能依據【課程逐字稿】、【相關投影片內容】與【課程專業術語表】作答。{not_found_rule}\n"
             "2. 引用逐字稿時**必須附上時間戳記** `[MM:SS]`（例如 `[00:48]`）；引用投影片內容時**請附上頁碼標籤** `[Slide N]`（例如 `[Slide 3]`），結合兩者給出精準解答。"
         )
         slide_block = f"\n\n【相關投影片內容（Slide RAG）】：\n{slide_context}"
     else:
         source_rule = (
-            "1. 只能依據逐字稿內容作答；若逐字稿未提及，請誠實說明課堂未提到，絕不憑空捏造。\n"
+            f"1. **嚴格禁止憑空捏造**：只能依據【課程逐字稿】與【課程專業術語表】作答。{not_found_rule}\n"
             "2. 回答內文中**必須附上對應的時間戳記引用**，格式嚴格為 `[MM:SS]`（例如 `[00:48]`、`[02:15]`），讓學生點擊即可跳轉收聽。"
         )
         slide_block = ""
@@ -471,19 +743,25 @@ def answer_lecture_question(
 請嚴格根據下方課堂資料回答學生的問題：
 {source_rule}
 3. 請同時在 `citations` 陣列列出引用的時間點與原句摘錄。
+4. 請在 `suggested_questions` 陣列提供 2～3 個簡短、與本堂課逐字稿或投影片直接相關的延伸提問（使用與回答相同的語言）。
 
 請輸出合法 JSON：
 {{
   "answer": "包含 [MM:SS]（及適當時的 [Slide N]）引用的完整回答",
   "citations": [
     {{"timestamp": "00:48", "quote": "逐字稿原句摘錄"}}
+  ],
+  "suggested_questions": [
+    "簡短延伸問題 1？",
+    "簡短延伸問題 2？"
   ]
 }}
+{history_block}
 
 【學生問題】：{q_clean}
 
 【課程逐字稿】：
-{transcript_context}{slide_block}
+{transcript_context}{slide_block}{terms_block}
 """
     data = call_gemini_json(client, model_name, prompt)
     answer = str(data.get("answer") or "").strip()
@@ -524,10 +802,21 @@ def answer_lecture_question(
         tags = " ".join(f"[{c['timestamp']}]" for c in citations[:3])
         answer = f"{answer} {tags}".strip()
 
+    suggested_questions: List[str] = []
+    seen_sq: set[str] = set()
+    for item in data.get("suggested_questions") or []:
+        q_item = str(item or "").strip()
+        if q_item and q_item.casefold() not in seen_sq:
+            seen_sq.add(q_item.casefold())
+            suggested_questions.append(q_item)
+        if len(suggested_questions) >= 3:
+            break
+
     return {
         "question": q_clean,
         "answer": answer,
         "citations": citations,
+        "suggested_questions": suggested_questions,
         "slide_context_used": bool(slide_context),
         "llm_model": model_name,
     }

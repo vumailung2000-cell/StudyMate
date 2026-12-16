@@ -1,0 +1,721 @@
+{
+  "llm_model": "gemini-3.7-flash",
+  "course_name": "資料庫系統（關聯式資料庫與 SQL）",
+  "processing_seconds": 10.46,
+  "layer1_raw_text": "各位同學大家早上好我們今天這堂課要深入探討關聯式資料庫的核心原理以及如何有效操作資料庫管理系統在設計資料庫架構時我們先透過實體關聯模型來描繪資料之間的結構接著利用正規花技巧消除資料冗餘與異常現象大家請注意每一張資料表都應該設定唯一的主件並透過外來件與其他表格建立緊密的關聯這樣的設計能確保資料庫滿足參照完整性維護跨表資料的一致性與正確性接下來我們來看一下理論部分關聯式代數就是我們撰寫複雜 SQL 查詢時背後的數學理論基礎當我們執行包含連結運算的多表查詢時系統會自動在後臺將運算式進行最佳化轉換為了簡化頻繁使用的複雜查詢我們可以封裝這些邏輯並建立時觀表藉此提升開發效率與安全性如果發現查詢速度變慢適當建立索引就很關鍵尤其是商業系統中最常使用的比加速索引除了資料查詢我們還能將常用商業邏輯撰寫成預存程式直接在伺服器端執行以減少網路傳輸代價此外利用觸發程式可以幫助我們在特定資料變更事件發生時自動執行後續的稽核或更新動作在多使用者同時存取的環境下交易處理機制是維護資料狀態正確性的重頭戲請大家務必牢記一個合格的交易必須嚴格符合阿瑟特信才能保證系統崩潰時資料不毀損為了避免多個使用者同時修改同一筆資料造成衝突資料庫會採用並發控制機制來管理存取秩序實務上我們通常會實作兩階段鎖定協定確保交易在平行執行時依然具備可序列化特性最後請留意錯誤的鎖定順序可能會導致系統發生死結這部分我們會在下週的期末專題中進行實作排查",
+  "layer2_clean_text": "各位同學，大家早上好。我們今天這堂課要深入探討關聯式資料庫的核心原理，以及如何有效操作資料庫管理系統。在設計資料庫架構時，我們先透過實體關聯模型來描繪資料之間的結構，接著利用正規化技巧消除資料冗餘與異常現象。大家請注意，每一張資料表都應該設定唯一的主鍵，並透過外鍵與其他表格建立緊密的關聯。這樣的設計能確保資料庫滿足參照完整性，維護跨表資料的一致性與正確性。接下來我們來看一下理論部分。關聯式代數就是我們撰寫複雜 SQL 查詢時背後的數學理論基礎。當我們執行包含聯結運算的多表查詢時，系統會自動在後臺將運算式進行最佳化轉換。為了簡化頻繁使用的複雜查詢，我們可以封裝這些邏輯並建立視觀表，藉此提升開發效率與安全性。如果發現查詢速度變慢，適當建立索引就很關鍵，尤其是商業系統中最常使用的 B+ 樹索引。除了資料查詢，我們還能將常用商業邏輯撰寫成預存程序，直接在伺服器端執行以減少網路傳輸代價。此外，利用觸發程序可以幫助我們在特定資料變更事件發生時，自動執行後續的稽核或更新動作。在多使用者同時存取的環境下，交易處理機制是維護資料狀態正確性的重頭戲。請大家務必牢記，一個合格的交易必須嚴格符合 ACID 特性，才能保證系統崩潰時資料不毀損。為了避免多個使用者同時修改同一筆資料造成衝突，資料庫會採用併發控制機制來管理存取秩序。實務上我們通常會實作兩階段鎖定協定，確保交易在平行執行時依然具備可序列化特性。最後請留意，錯誤的鎖定順序可能會導致系統發生死結。這部分我們會在下週的期末專題中進行實作排查。",
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 2.16,
+      "text_raw": "各位同學大家早上好",
+      "text_clean": "各位同學，大家早上好。"
+    },
+    {
+      "id": 1,
+      "start": 2.16,
+      "end": 6.76,
+      "text_raw": "我們今天這堂課要深入探討關聯式資料庫的核心原理",
+      "text_clean": "我們今天這堂課要深入探討關聯式資料庫的核心原理，"
+    },
+    {
+      "id": 2,
+      "start": 6.76,
+      "end": 10.52,
+      "text_raw": "以及如何有效操作資料庫管理系統",
+      "text_clean": "以及如何有效操作資料庫管理系統。"
+    },
+    {
+      "id": 3,
+      "start": 10.52,
+      "end": 12.64,
+      "text_raw": "在設計資料庫架構時",
+      "text_clean": "在設計資料庫架構時，"
+    },
+    {
+      "id": 4,
+      "start": 12.64,
+      "end": 16.76,
+      "text_raw": "我們先透過實體關聯模型來描繪資料之間的結構",
+      "text_clean": "我們先透過實體關聯模型來描繪資料之間的結構，"
+    },
+    {
+      "id": 5,
+      "start": 16.76,
+      "end": 21.64,
+      "text_raw": "接著利用正規花技巧消除資料冗餘與異常現象",
+      "text_clean": "接著利用正規化技巧消除資料冗餘與異常現象。"
+    },
+    {
+      "id": 6,
+      "start": 21.64,
+      "end": 22.92,
+      "text_raw": "大家請注意",
+      "text_clean": "大家請注意，"
+    },
+    {
+      "id": 7,
+      "start": 22.92,
+      "end": 26.0,
+      "text_raw": "每一張資料表都應該設定唯一的主件",
+      "text_clean": "每一張資料表都應該設定唯一的主鍵，"
+    },
+    {
+      "id": 8,
+      "start": 26.0,
+      "end": 29.56,
+      "text_raw": "並透過外來件與其他表格建立緊密的關聯",
+      "text_clean": "並透過外鍵與其他表格建立緊密的關聯。"
+    },
+    {
+      "id": 9,
+      "start": 30.0,
+      "end": 34.06,
+      "text_raw": "這樣的設計能確保資料庫滿足參照完整性",
+      "text_clean": "這樣的設計能確保資料庫滿足參照完整性，"
+    },
+    {
+      "id": 10,
+      "start": 34.06,
+      "end": 37.64,
+      "text_raw": "維護跨表資料的一致性與正確性",
+      "text_clean": "維護跨表資料的一致性與正確性。"
+    },
+    {
+      "id": 11,
+      "start": 37.64,
+      "end": 40.36,
+      "text_raw": "接下來我們來看一下理論部分",
+      "text_clean": "接下來我們來看一下理論部分。"
+    },
+    {
+      "id": 12,
+      "start": 40.36,
+      "end": 46.36,
+      "text_raw": "關聯式代數就是我們撰寫複雜 SQL 查詢時背後的數學理論基礎",
+      "text_clean": "關聯式代數就是我們撰寫複雜 SQL 查詢時背後的數學理論基礎。"
+    },
+    {
+      "id": 13,
+      "start": 46.36,
+      "end": 49.88,
+      "text_raw": "當我們執行包含連結運算的多表查詢時",
+      "text_clean": "當我們執行包含聯結運算的多表查詢時，"
+    },
+    {
+      "id": 14,
+      "start": 49.88,
+      "end": 54.68,
+      "text_raw": "系統會自動在後臺將運算式進行最佳化轉換",
+      "text_clean": "系統會自動在後臺將運算式進行最佳化轉換。"
+    },
+    {
+      "id": 15,
+      "start": 54.68,
+      "end": 57.52,
+      "text_raw": "為了簡化頻繁使用的複雜查詢",
+      "text_clean": "為了簡化頻繁使用的複雜查詢，"
+    },
+    {
+      "id": 16,
+      "start": 57.52,
+      "end": 60.76,
+      "text_raw": "我們可以封裝這些邏輯並建立時觀表",
+      "text_clean": "我們可以封裝這些邏輯並建立視觀表，"
+    },
+    {
+      "id": 17,
+      "start": 60.76,
+      "end": 64.16,
+      "text_raw": "藉此提升開發效率與安全性",
+      "text_clean": "藉此提升開發效率與安全性。"
+    },
+    {
+      "id": 18,
+      "start": 64.16,
+      "end": 66.44,
+      "text_raw": "如果發現查詢速度變慢",
+      "text_clean": "如果發現查詢速度變慢，"
+    },
+    {
+      "id": 19,
+      "start": 66.44,
+      "end": 68.8,
+      "text_raw": "適當建立索引就很關鍵",
+      "text_clean": "適當建立索引就很關鍵，"
+    },
+    {
+      "id": 20,
+      "start": 68.8,
+      "end": 73.2,
+      "text_raw": "尤其是商業系統中最常使用的比加速索引",
+      "text_clean": "尤其是商業系統中最常使用的 B+ 樹索引。"
+    },
+    {
+      "id": 21,
+      "start": 73.2,
+      "end": 74.76,
+      "text_raw": "除了資料查詢",
+      "text_clean": "除了資料查詢，"
+    },
+    {
+      "id": 22,
+      "start": 74.76,
+      "end": 78.4,
+      "text_raw": "我們還能將常用商業邏輯撰寫成預存程式",
+      "text_clean": "我們還能將常用商業邏輯撰寫成預存程序，"
+    },
+    {
+      "id": 23,
+      "start": 78.4,
+      "end": 82.84,
+      "text_raw": "直接在伺服器端執行以減少網路傳輸代價",
+      "text_clean": "直接在伺服器端執行以減少網路傳輸代價。"
+    },
+    {
+      "id": 24,
+      "start": 82.84,
+      "end": 83.76,
+      "text_raw": "此外",
+      "text_clean": "此外，"
+    },
+    {
+      "id": 25,
+      "start": 83.76,
+      "end": 88.76,
+      "text_raw": "利用觸發程式可以幫助我們在特定資料變更事件發生時",
+      "text_clean": "利用觸發程序可以幫助我們在特定資料變更事件發生時，"
+    },
+    {
+      "id": 26,
+      "start": 88.76,
+      "end": 92.36,
+      "text_raw": "自動執行後續的稽核或更新動作",
+      "text_clean": "自動執行後續的稽核或更新動作。"
+    },
+    {
+      "id": 27,
+      "start": 92.36,
+      "end": 95.12,
+      "text_raw": "在多使用者同時存取的環境下",
+      "text_clean": "在多使用者同時存取的環境下，"
+    },
+    {
+      "id": 28,
+      "start": 95.12,
+      "end": 100.0,
+      "text_raw": "交易處理機制是維護資料狀態正確性的重頭戲",
+      "text_clean": "交易處理機制是維護資料狀態正確性的重頭戲。"
+    },
+    {
+      "id": 29,
+      "start": 100.0,
+      "end": 101.68,
+      "text_raw": "請大家務必牢記",
+      "text_clean": "請大家務必牢記，"
+    },
+    {
+      "id": 30,
+      "start": 101.68,
+      "end": 105.02,
+      "text_raw": "一個合格的交易必須嚴格符合阿瑟特信",
+      "text_clean": "一個合格的交易必須嚴格符合 ACID 特性，"
+    },
+    {
+      "id": 31,
+      "start": 105.02,
+      "end": 108.68,
+      "text_raw": "才能保證系統崩潰時資料不毀損",
+      "text_clean": "才能保證系統崩潰時資料不毀損。"
+    },
+    {
+      "id": 32,
+      "start": 108.68,
+      "end": 113.2,
+      "text_raw": "為了避免多個使用者同時修改同一筆資料造成衝突",
+      "text_clean": "為了避免多個使用者同時修改同一筆資料造成衝突，"
+    },
+    {
+      "id": 33,
+      "start": 113.2,
+      "end": 117.98,
+      "text_raw": "資料庫會採用並發控制機制來管理存取秩序",
+      "text_clean": "資料庫會採用併發控制機制來管理存取秩序。"
+    },
+    {
+      "id": 34,
+      "start": 117.98,
+      "end": 121.68,
+      "text_raw": "實務上我們通常會實作兩階段鎖定協定",
+      "text_clean": "實務上我們通常會實作兩階段鎖定協定，"
+    },
+    {
+      "id": 35,
+      "start": 121.68,
+      "end": 126.44,
+      "text_raw": "確保交易在平行執行時依然具備可序列化特性",
+      "text_clean": "確保交易在平行執行時依然具備可序列化特性。"
+    },
+    {
+      "id": 36,
+      "start": 126.44,
+      "end": 127.8,
+      "text_raw": "最後請留意",
+      "text_clean": "最後請留意，"
+    },
+    {
+      "id": 37,
+      "start": 127.8,
+      "end": 131.48,
+      "text_raw": "錯誤的鎖定順序可能會導致系統發生死結",
+      "text_clean": "錯誤的鎖定順序可能會導致系統發生死結。"
+    },
+    {
+      "id": 38,
+      "start": 131.48,
+      "end": 135.64,
+      "text_raw": "這部分我們會在下週的期末專題中進行實作排查",
+      "text_clean": "這部分我們會在下週的期末專題中進行實作排查。"
+    }
+  ],
+  "corrections": [
+    {
+      "segment_id": 5,
+      "timestamp_sec": 16.76,
+      "original": "正規花",
+      "corrected": "正規化",
+      "reason": "同音誤辨修正"
+    },
+    {
+      "segment_id": 7,
+      "timestamp_sec": 22.92,
+      "original": "主件",
+      "corrected": "主鍵",
+      "reason": "同音誤辨修正為資料庫標準術語"
+    },
+    {
+      "segment_id": 8,
+      "timestamp_sec": 26.0,
+      "original": "外來件",
+      "corrected": "外鍵",
+      "reason": "同音誤辨修正為資料庫標準術語"
+    },
+    {
+      "segment_id": 13,
+      "timestamp_sec": 46.36,
+      "original": "連結運算",
+      "corrected": "聯結運算",
+      "reason": "符合標準術語"
+    },
+    {
+      "segment_id": 16,
+      "timestamp_sec": 57.52,
+      "original": "時觀表",
+      "corrected": "視觀表",
+      "reason": "同音誤辨修正為資料庫標準術語"
+    },
+    {
+      "segment_id": 20,
+      "timestamp_sec": 68.8,
+      "original": "比加速索引",
+      "corrected": "B+ 樹索引",
+      "reason": "同音誤辨修正為標準術語 B+ 樹索引"
+    },
+    {
+      "segment_id": 22,
+      "timestamp_sec": 74.76,
+      "original": "預存程式",
+      "corrected": "預存程序",
+      "reason": "同音誤辨修正為資料庫標準術語"
+    },
+    {
+      "segment_id": 25,
+      "timestamp_sec": 83.76,
+      "original": "觸發程式",
+      "corrected": "觸發程序",
+      "reason": "同音誤辨修正為資料庫標準術語"
+    },
+    {
+      "segment_id": 30,
+      "timestamp_sec": 101.68,
+      "original": "阿瑟特信",
+      "corrected": "ACID 特性",
+      "reason": "英文縮寫音譯誤辨修正為標準術語 ACID 特性"
+    },
+    {
+      "segment_id": 33,
+      "timestamp_sec": 113.2,
+      "original": "並發控制",
+      "corrected": "併發控制",
+      "reason": "符合標準術語"
+    }
+  ],
+  "terms": [
+    {
+      "term_zh": "關聯式資料庫",
+      "term_original": "關聯式資料庫",
+      "term_originals": [
+        "關聯式資料庫"
+      ],
+      "pinyin": "guān lián shì zī liào kù",
+      "term_en": "Relational Database",
+      "meaning_vi": "Cơ sở dữ liệu quan hệ tổ chức dữ liệu theo các bảng liên kết",
+      "explanation_vi": "Hệ thống lưu trữ dữ liệu dưới dạng các bảng có liên kết với nhau bằng khóa chính và khóa ngoại.",
+      "timestamps": [
+        2.16
+      ],
+      "timestamps_formatted": [
+        "00:02"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "資料庫管理系統",
+      "term_original": "資料庫管理系統",
+      "term_originals": [
+        "資料庫管理系統"
+      ],
+      "pinyin": "zī liào kù guǎn lǐ xì tǒng",
+      "term_en": "Database Management System (DBMS)",
+      "meaning_vi": "Hệ quản trị cơ sở dữ liệu (DBMS)",
+      "explanation_vi": "Phần mềm giúp chúng ta tạo, quản lý và truy xuất cơ sở dữ liệu một cách an toàn và hiệu quả.",
+      "timestamps": [
+        6.76
+      ],
+      "timestamps_formatted": [
+        "00:07"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "實體關聯模型",
+      "term_original": "實體關聯模型",
+      "term_originals": [
+        "實體關聯模型"
+      ],
+      "pinyin": "shí tǐ guān lián mó xíng",
+      "term_en": "Entity-Relationship Model (ER Model)",
+      "meaning_vi": "Mô hình thực thể - liên kết dùng trong thiết kế cơ sở dữ liệu",
+      "explanation_vi": "Mô hình giúp phác thảo cấu trúc dữ liệu và mối quan hệ giữa các đối tượng trước khi lập trình.",
+      "timestamps": [
+        12.64
+      ],
+      "timestamps_formatted": [
+        "00:13"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "正規化",
+      "term_original": "正規花",
+      "term_originals": [
+        "正規花"
+      ],
+      "pinyin": "zhèng guī huà",
+      "term_en": "Normalization",
+      "meaning_vi": "Chuẩn hóa lược đồ bảng để giảm dư thừa và tránh dị thường dữ liệu",
+      "explanation_vi": "Quy trình thiết kế bảng tối ưu nhằm loại bỏ dữ liệu trùng lặp và ngăn ngừa lỗi khi cập nhật.",
+      "timestamps": [
+        16.76
+      ],
+      "timestamps_formatted": [
+        "00:17"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "主鍵",
+      "term_original": "主件",
+      "term_originals": [
+        "主件"
+      ],
+      "pinyin": "zhǔ jiàn",
+      "term_en": "Primary Key",
+      "meaning_vi": "Khóa chính định danh duy nhất mỗi bản ghi trong bảng",
+      "explanation_vi": "Cột hoặc tập cột dùng để phân biệt rõ ràng từng dòng dữ liệu trong bảng, không được trùng hay rỗng.",
+      "timestamps": [
+        22.92
+      ],
+      "timestamps_formatted": [
+        "00:23"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "外鍵",
+      "term_original": "外來件",
+      "term_originals": [
+        "外來件"
+      ],
+      "pinyin": "wài jiàn",
+      "term_en": "Foreign Key",
+      "meaning_vi": "Khóa ngoại tham chiếu tới khóa chính của bảng khác",
+      "explanation_vi": "Cột dùng để liên kết dữ liệu của bảng này với khóa chính của bảng khác.",
+      "timestamps": [
+        26.0
+      ],
+      "timestamps_formatted": [
+        "00:26"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "參照完整性",
+      "term_original": "參照完整性",
+      "term_originals": [
+        "參照完整性"
+      ],
+      "pinyin": "cān zhào wán zhěng xìng",
+      "term_en": "Referential Integrity",
+      "meaning_vi": "Tính toàn vẹn tham chiếu đảm bảo khóa ngoại luôn khớp bản ghi hợp lệ",
+      "explanation_vi": "Quy tắc kiểm tra để không thể thêm khóa ngoại nếu bên bảng chính không có dữ liệu tương ứng.",
+      "timestamps": [
+        30.0
+      ],
+      "timestamps_formatted": [
+        "00:30"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "關聯式代數",
+      "term_original": "關聯式代數",
+      "term_originals": [
+        "關聯式代數"
+      ],
+      "pinyin": "guān lián shì dài shù",
+      "term_en": "Relational Algebra",
+      "meaning_vi": "Đại số quan hệ (chọn, chiếu, kết nối) làm nền tảng lý thuyết cho SQL",
+      "explanation_vi": "Nền tảng toán học đằng sau các câu lệnh truy vấn dữ liệu.",
+      "timestamps": [
+        40.36
+      ],
+      "timestamps_formatted": [
+        "00:40"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "SQL 查詢",
+      "term_original": "SQL 查詢",
+      "term_originals": [
+        "SQL 查詢"
+      ],
+      "pinyin": "SQL chá xún",
+      "term_en": "SQL Query",
+      "meaning_vi": "Câu lệnh truy vấn dữ liệu bằng ngôn ngữ SQL",
+      "explanation_vi": "Câu lệnh dùng để lấy, thêm, sửa hoặc xóa dữ liệu trong cơ sở dữ liệu.",
+      "timestamps": [
+        40.36
+      ],
+      "timestamps_formatted": [
+        "00:40"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "聯結運算",
+      "term_original": "連結運算",
+      "term_originals": [
+        "連結運算"
+      ],
+      "pinyin": "lián jié yùn suàn",
+      "term_en": "Join Operation",
+      "meaning_vi": "Phép nối (JOIN) kết hợp dữ liệu từ nhiều bảng theo điều kiện khóa",
+      "explanation_vi": "Thao tác kết hợp thông tin từ hai hay nhiều bảng dựa trên mối quan hệ giữa chúng.",
+      "timestamps": [
+        46.36
+      ],
+      "timestamps_formatted": [
+        "00:46"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "視觀表",
+      "term_original": "時觀表",
+      "term_originals": [
+        "時觀表"
+      ],
+      "pinyin": "shì guān biǎo",
+      "term_en": "View",
+      "meaning_vi": "Bảng ảo được định nghĩa từ một câu truy vấn SELECT",
+      "explanation_vi": "Bảng ảo lưu trữ câu lệnh truy vấn chứ không chứa dữ liệu vật lý thực tế.",
+      "timestamps": [
+        57.52
+      ],
+      "timestamps_formatted": [
+        "00:58"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "索引",
+      "term_original": "索引",
+      "term_originals": [
+        "索引"
+      ],
+      "pinyin": "suǒ yǐn",
+      "term_en": "Index",
+      "meaning_vi": "Chỉ mục giúp tăng tốc độ tìm kiếm bản ghi trong bảng lớn",
+      "explanation_vi": "Cấu trúc phụ trợ giúp hệ thống tìm kiếm dữ liệu nhanh hơn mà không phải quét toàn bộ bảng.",
+      "timestamps": [
+        66.44
+      ],
+      "timestamps_formatted": [
+        "01:06"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "B+ 樹索引",
+      "term_original": "比加速索引",
+      "term_originals": [
+        "比加速索引"
+      ],
+      "pinyin": "B+ shù suǒ yǐn",
+      "term_en": "B+ Tree Index",
+      "meaning_vi": "Cấu trúc chỉ mục cây B+ phổ biến cho truy vấn phạm vi trên đĩa",
+      "explanation_vi": "Kiểu cấu trúc chỉ mục phổ biến nhất giúp tối ưu hóa việc tìm kiếm và sắp xếp dữ liệu.",
+      "timestamps": [
+        68.8
+      ],
+      "timestamps_formatted": [
+        "01:09"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "預存程序",
+      "term_original": "預存程式",
+      "term_originals": [
+        "預存程式"
+      ],
+      "pinyin": "yù cún chéng xù",
+      "term_en": "Stored Procedure",
+      "meaning_vi": "Thủ tục lưu trữ gồm tập lệnh SQL biên dịch sẵn trong máy chủ CSDL",
+      "explanation_vi": "Đoạn mã SQL được biên dịch và lưu sẵn trên máy chủ để gọi lại thực thi khi cần.",
+      "timestamps": [
+        74.76
+      ],
+      "timestamps_formatted": [
+        "01:15"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "觸發程序",
+      "term_original": "觸發程式",
+      "term_originals": [
+        "觸發程式"
+      ],
+      "pinyin": "chù fā chéng xù",
+      "term_en": "Trigger",
+      "meaning_vi": "Trình kích hoạt tự động thực thi khi xảy ra INSERT/UPDATE/DELETE",
+      "explanation_vi": "Đoạn mã tự động chạy khi có sự kiện thêm, sửa hoặc xóa dữ liệu xảy ra trên bảng.",
+      "timestamps": [
+        83.76
+      ],
+      "timestamps_formatted": [
+        "01:24"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "交易處理",
+      "term_original": "交易處理",
+      "term_originals": [
+        "交易處理"
+      ],
+      "pinyin": "jiāo yì chǔ lǐ",
+      "term_en": "Transaction Processing",
+      "meaning_vi": "Xử lý giao tác đảm bảo một nhóm thao tác hoàn tất trọn vẹn hoặc hoàn tác",
+      "explanation_vi": "Cơ chế quản lý các thao tác dữ liệu sao cho hoặc thành công hết, hoặc hủy bỏ hoàn toàn.",
+      "timestamps": [
+        95.12
+      ],
+      "timestamps_formatted": [
+        "01:35"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "ACID 特性",
+      "term_original": "阿瑟特信",
+      "term_originals": [
+        "阿瑟特信"
+      ],
+      "pinyin": "ACID tè xìng",
+      "term_en": "ACID Properties",
+      "meaning_vi": "Bốn đặc tính giao tác: Nguyên tử, Nhất quán, Cô lập và Bền vững",
+      "explanation_vi": "Bốn tiêu chuẩn vàng đảm bảo tính an toàn và tin cậy của giao dịch cơ sở dữ liệu.",
+      "timestamps": [
+        101.68
+      ],
+      "timestamps_formatted": [
+        "01:42"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "併發控制",
+      "term_original": "並發控制",
+      "term_originals": [
+        "並發控制"
+      ],
+      "pinyin": "bìng fā kòng zhì",
+      "term_en": "Concurrency Control",
+      "meaning_vi": "Kiểm soát đồng thời giúp nhiều giao tác chạy song song không xung đột",
+      "explanation_vi": "Hệ thống quản lý để nhiều người dùng thao tác cùng lúc mà không làm hỏng dữ liệu lẫn nhau.",
+      "timestamps": [
+        113.2
+      ],
+      "timestamps_formatted": [
+        "01:53"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "鎖定協定",
+      "term_original": "兩階段鎖定協定",
+      "term_originals": [
+        "兩階段鎖定協定"
+      ],
+      "pinyin": "suǒ dìng xié dìng",
+      "term_en": "Locking Protocol",
+      "meaning_vi": "Giao thức khóa (như Two-Phase Locking) bảo vệ dữ liệu khi truy cập đồng thời",
+      "explanation_vi": "Quy tắc cấp phát và giải phóng khóa giúp các giao dịch song song diễn ra an toàn.",
+      "timestamps": [
+        117.98
+      ],
+      "timestamps_formatted": [
+        "01:58"
+      ],
+      "occurrence_count": 1
+    },
+    {
+      "term_zh": "死結",
+      "term_original": "死結",
+      "term_originals": [
+        "死結"
+      ],
+      "pinyin": "sǐ jié",
+      "term_en": "Deadlock",
+      "meaning_vi": "Tắc nghẽn vòng tròn khi các giao tác chờ khóa lẫn nhau vô hạn",
+      "explanation_vi": "Tình trạng hai hay nhiều giao dịch kẹt cứng vì cùng chờ tài nguyên do bên kia đang giữ.",
+      "timestamps": [
+        127.8
+      ],
+      "timestamps_formatted": [
+        "02:08"
+      ],
+      "occurrence_count": 1
+    }
+  ],
+  "asr_model": "Breeze-ASR-25 (cuda, int8)",
+  "asr_seconds": 31.14,
+  "audio_duration_seconds": 136.3,
+  "audio_file": "benchmark_out\\corpus_database\\synthetic_lecture.wav",
+  "glossary_file": "data\\glossary_database.json"
+}
