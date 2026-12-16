@@ -2,9 +2,10 @@
 
 Metrics computed:
 1. CER (Character Error Rate) & S/D/I breakdown + relative CER reduction.
-2. Punctuation Recovery Rate (Boundary-aligned Precision, Recall, F1, and total clause punctuation count).
-3. Domain Term Accuracy (Canonical concept accuracy & occurrence accuracy against course glossary).
-4. KER (Keyword Error Rate % = (S_kw + D_kw + I_kw) / N_kw * 100%) & relative error rate reduction (RERR %), following Zhang et al. (IEEE Access 2026).
+2. MER (Mixed Error Rate: CJK characters + English/numeric words) for Mandarin–English code-switching.
+3. Punctuation Recovery Rate (Boundary-aligned Precision, Recall, F1, and total clause punctuation count).
+4. Domain Term Accuracy (Canonical concept accuracy & occurrence accuracy against course glossary).
+5. KER (Keyword Error Rate % = (S_kw + D_kw + I_kw) / N_kw * 100%) & relative error rate reduction (RERR %), following Zhang et al. (IEEE Access 2026).
 
 Outputs both Markdown (.md) and CSV (.csv) tables ready for Master's thesis chapters.
 """
@@ -30,6 +31,70 @@ CLAUSE_PUNCT = frozenset("，。、？！；：,.?!;:")
 
 def _is_cjk(ch: str) -> bool:
     return "\u4e00" <= ch <= "\u9fff"
+
+
+def tokenize_for_mer(text: str, converter: OpenCC) -> list[str]:
+    """Tokenize Mandarin-English code-switched text for MER: CJK by character, English/numbers by word."""
+    converted = converter.convert(text or "")
+    nfkc = unicodedata.normalize("NFKC", converted)
+
+    tokens: list[str] = []
+    word_buf: list[str] = []
+
+    def _flush_word() -> None:
+        if word_buf:
+            tokens.append("".join(word_buf).lower())
+            word_buf.clear()
+
+    for ch in nfkc:
+        if ch.isspace() or ch in CLAUSE_PUNCT or unicodedata.category(ch).startswith("P"):
+            _flush_word()
+            continue
+        if ("A" <= ch <= "Z") or ("a" <= ch <= "z") or ("0" <= ch <= "9"):
+            word_buf.append(ch)
+            continue
+        _flush_word()
+        if _is_cjk(ch) or not unicodedata.category(ch).startswith("C"):
+            tokens.append(ch)
+
+    _flush_word()
+    return tokens
+
+
+def compute_mixed_error_rate(
+    ref_text: str,
+    hyp_text: str,
+    converter: OpenCC,
+) -> dict[str, Any]:
+    """Compute MER = (S + D + I) / N * 100% over mixed CJK-character and English-word tokens."""
+    ref_tokens = tokenize_for_mer(ref_text, converter)
+    hyp_tokens = tokenize_for_mer(hyp_text, converter)
+    if not ref_tokens:
+        return {
+            "mer_ref_tokens": 0,
+            "mer_hyp_tokens": len(hyp_tokens),
+            "mer_substitutions": 0,
+            "mer_deletions": 0,
+            "mer_insertions": len(hyp_tokens),
+            "mer_edit_distance": len(hyp_tokens),
+            "mer_percent": 0.0,
+        }
+
+    dist = Levenshtein.distance(ref_tokens, hyp_tokens)
+    ops = Levenshtein.editops(ref_tokens, hyp_tokens)
+    subs = sum(op.tag == "replace" for op in ops)
+    dels = sum(op.tag == "delete" for op in ops)
+    ins = sum(op.tag == "insert" for op in ops)
+    mer_pct = round((dist / len(ref_tokens)) * 100.0, 2)
+    return {
+        "mer_ref_tokens": len(ref_tokens),
+        "mer_hyp_tokens": len(hyp_tokens),
+        "mer_substitutions": subs,
+        "mer_deletions": dels,
+        "mer_insertions": ins,
+        "mer_edit_distance": dist,
+        "mer_percent": mer_pct,
+    }
 
 
 def extract_chars_and_punct_boundaries(
@@ -312,6 +377,7 @@ def evaluate_single_layer(
     punct = compute_punctuation_metrics(ref_chars, ref_punct, hyp_chars, hyp_punct)
     terms = compute_domain_term_accuracy(ref_chars, hyp_chars, glossary_terms, converter)
     ker = compute_keyword_error_rate(ref_chars, hyp_chars, glossary_terms, converter)
+    mer = compute_mixed_error_rate(ref_text, hyp_text, converter)
 
     return {
         "Layer": label,
@@ -322,6 +388,12 @@ def evaluate_single_layer(
         "Insertions": ins,
         "EditDistance": edit_dist,
         "CER_Percent": cer_pct,
+        "MER_RefTokens": mer["mer_ref_tokens"],
+        "MER_HypTokens": mer["mer_hyp_tokens"],
+        "MER_Substitutions": mer["mer_substitutions"],
+        "MER_Deletions": mer["mer_deletions"],
+        "MER_Insertions": mer["mer_insertions"],
+        "MER_Percent": mer["mer_percent"],
         "RefClausePunct": ref_raw_punct_total,
         "HypClausePunct": hyp_raw_punct_total,
         "PunctRecall_Percent": punct["punct_recall_percent"],
@@ -359,6 +431,11 @@ def evaluate_layer1_vs_layer2(
         if r1["CER_Percent"] > 0
         else 0.0
     )
+    rel_mer_reduction = (
+        round(((r1["MER_Percent"] - r2["MER_Percent"]) / r1["MER_Percent"]) * 100.0, 2)
+        if r1["MER_Percent"] > 0
+        else 0.0
+    )
     ker_rerr = (
         round(((r1["KER_Percent"] - r2["KER_Percent"]) / r1["KER_Percent"]) * 100.0, 2)
         if r1["KER_Percent"] > 0
@@ -368,6 +445,8 @@ def evaluate_layer1_vs_layer2(
         "opencc_config": opencc_config,
         "cer_abs_delta_percent": round(r2["CER_Percent"] - r1["CER_Percent"], 2),
         "cer_relative_reduction_percent": rel_cer_reduction,
+        "mer_abs_delta_percent": round(r2["MER_Percent"] - r1["MER_Percent"], 2),
+        "mer_relative_reduction_percent": rel_mer_reduction,
         "ker_abs_delta_percent": round(r2["KER_Percent"] - r1["KER_Percent"], 2),
         "ker_rerr_percent": ker_rerr,
         "punct_recall_gain_percent": round(r2["PunctRecall_Percent"] - r1["PunctRecall_Percent"], 2),
@@ -386,8 +465,8 @@ def format_markdown_report(rows: list[dict[str, Any]], summary: dict[str, Any], 
         f"- **Bản chuẩn (Ground Truth):** `{ref_name}` (`{rows[0]['ReferenceChars']}` ký tự chuẩn hóa, `{rows[0]['RefClausePunct']}` dấu câu, `{rows[0]['KER_RefKeywords']}` lượt thuật ngữ chuyên ngành)",
         f"- **Chuẩn hóa OpenCC khi đối chiếu:** `{summary['opencc_config']}`",
         "",
-        "| Phiên bản Transcript | CER (%) | S / D / I | Dấu câu (Hyp/Ref) | Khôi phục dấu câu Recall (%) | Punctuation F1 (%) | KER (%) | S_kw / D_kw / I_kw | Domain Term Accuracy (%) | Term Occurrence (%) |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Phiên bản Transcript | CER (%) | MER (%) | S / D / I | Dấu câu (Hyp/Ref) | Khôi phục dấu câu Recall (%) | Punctuation F1 (%) | KER (%) | S_kw / D_kw / I_kw | Domain Term Accuracy (%) | Term Occurrence (%) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in rows:
         sdi = f"{r['Substitutions']} / {r['Deletions']} / {r['Insertions']}"
@@ -396,7 +475,7 @@ def format_markdown_report(rows: list[dict[str, Any]], summary: dict[str, Any], 
         t_con = f"{r['DomainTermAccuracy_Percent']:.2f}% ({r['MatchedTermConcepts']}/{r['RefTermConcepts']})"
         t_occ = f"{r['TermOccurrenceAccuracy_Percent']:.2f}% ({r['MatchedTermOccurrences']}/{r['RefTermOccurrences']})"
         lines.append(
-            f"| **{r['Layer']}** | **{r['CER_Percent']:.2f}%** | {sdi} | {p_cnt} | "
+            f"| **{r['Layer']}** | **{r['CER_Percent']:.2f}%** | **{r['MER_Percent']:.2f}%** | {sdi} | {p_cnt} | "
             f"{r['PunctRecall_Percent']:.2f}% | {r['PunctF1_Percent']:.2f}% | "
             f"**{r['KER_Percent']:.2f}%** | {kw_sdi} | {t_con} | {t_occ} |"
         )
@@ -406,6 +485,7 @@ def format_markdown_report(rows: list[dict[str, Any]], summary: dict[str, Any], 
             "",
             "## Tổng hợp mức cải thiện từ Lớp 1 → Lớp 2",
             f"- **Giảm CER tương đối (RERR):** `{summary['cer_relative_reduction_percent']:+.2f}%` (thay đổi tuyệt đối `{summary['cer_abs_delta_percent']:+.2f}%`)",
+            f"- **Giảm MER tương đối (RERR của MER):** `{summary['mer_relative_reduction_percent']:+.2f}%` (thay đổi tuyệt đối `{summary['mer_abs_delta_percent']:+.2f}%`)",
             f"- **Giảm KER tương đối (RERR của KER):** `{summary['ker_rerr_percent']:+.2f}%` (thay đổi tuyệt đối `{summary['ker_abs_delta_percent']:+.2f}%`, theo Zhang et al., IEEE Access 2026)",
             f"- **Tăng tỷ lệ khôi phục dấu câu (Recall):** `+{summary['punct_recall_gain_percent']:.2f}%` (`F1 +{summary['punct_f1_gain_percent']:.2f}%`)",
             f"- **Tăng độ chính xác thuật ngữ chuẩn (Domain Term Accuracy):** `{summary['domain_term_accuracy_gain_percent']:+.2f}%`",
@@ -430,6 +510,7 @@ def write_evaluation_reports(
     summary_row = {
         "Layer": "Summary: RERR / Gain (Layer 1 -> Layer 2)",
         "CER_Percent": f"RERR {summary['cer_relative_reduction_percent']:+.2f}%",
+        "MER_Percent": f"RERR {summary['mer_relative_reduction_percent']:+.2f}%",
         "PunctF1_Percent": f"{summary['punct_f1_gain_percent']:+.2f}%",
         "KER_Percent": f"RERR {summary['ker_rerr_percent']:+.2f}%",
         "DomainTermAccuracy_Percent": f"{summary['domain_term_accuracy_gain_percent']:+.2f}%",

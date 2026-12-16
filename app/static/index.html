@@ -365,6 +365,9 @@
             <button id="btnToggleSummaryBody" type="button" onclick="toggleSummaryCollapse()" class="text-[11px] font-semibold text-[#9cb8ad] hover:text-emerald-300 transition"></button>
           </div>
           <div id="summaryBody" class="mt-3 space-y-3 max-h-64 overflow-y-auto pr-1"></div>
+          <p class="mt-2.5 pt-2 border-t border-emerald-400/10 text-[10.5px] text-[#8aa89c] leading-snug" data-i18n="ai.disclaimer">
+            Lưu ý: Nội dung do AI hỗ trợ tạo ra chỉ mang tính tham khảo học tập — hãy luôn đối chiếu với bài giảng gốc và slide của giảng viên.
+          </p>
         </div>
       </div>
 
@@ -411,6 +414,9 @@
             <textarea id="qaInput" rows="1" oninput="autoResizeQaInput(this)" onkeydown="handleQaKeydown(event)" data-i18n-placeholder="qa.placeholder" placeholder="Nhập câu hỏi về bài giảng..." class="select-text flex-1 text-xs px-3 py-2 rounded-xl bg-[#183128] text-emerald-50 placeholder-[#729386] border border-emerald-400/25 focus:outline-none focus:border-emerald-400/70 resize-none max-h-24 leading-relaxed"></textarea>
             <button id="btnAskSend" type="button" onclick="askQuestion()" class="btn-neon px-3.5 py-2 rounded-xl text-xs font-bold shrink-0" data-i18n="qa.send">Gửi</button>
           </div>
+          <p class="mt-1.5 text-[10.5px] text-[#8aa89c] leading-snug" data-i18n="ai.disclaimer">
+            Lưu ý: Nội dung do AI hỗ trợ tạo ra chỉ mang tính tham khảo học tập — hãy luôn đối chiếu với bài giảng gốc và slide của giảng viên.
+          </p>
         </div>
       </div>
     </section>
@@ -549,7 +555,8 @@ const UI_I18N = {
     "qa.sample_term_q": "Giải thích chi tiết thuật ngữ {term} và cho ví dụ trong bài?",
     "qa.copy_btn": "Sao chép",
     "qa.copied_btn": "Đã chép",
-    "qa.input_hint": "Nhấn Enter để gửi • Shift + Enter để xuống dòng"
+    "qa.input_hint": "Nhấn Enter để gửi • Shift + Enter để xuống dòng",
+    "ai.disclaimer": "Lưu ý: Nội dung do AI hỗ trợ tạo ra chỉ mang tính tham khảo học tập — hãy luôn đối chiếu với bài giảng gốc và slide của giảng viên."
   },
   "en": {
     "app.page_title": "StudyMate — Chinese EMI/专业 Course Learning Assistant",
@@ -660,7 +667,8 @@ const UI_I18N = {
     "qa.sample_term_q": "Explain the term {term} in detail with examples from the lecture?",
     "qa.copy_btn": "Copy",
     "qa.copied_btn": "Copied",
-    "qa.input_hint": "Press Enter to send • Shift + Enter for new line"
+    "qa.input_hint": "Press Enter to send • Shift + Enter for new line",
+    "ai.disclaimer": "Note: AI-generated content is for study reference only — always verify against the original lecture and instructor's slides."
   },
   "zh-TW": {
     "app.page_title": "StudyMate — 中文專業課程學習輔助系統",
@@ -771,7 +779,8 @@ const UI_I18N = {
     "qa.sample_term_q": "請詳細解釋「{term}」並舉出課堂中的例子？",
     "qa.copy_btn": "複製",
     "qa.copied_btn": "已複製",
-    "qa.input_hint": "按 Enter 發送 • Shift + Enter 換行"
+    "qa.input_hint": "按 Enter 發送 • Shift + Enter 換行",
+    "ai.disclaimer": "提醒：AI 生成內容僅供學習參考，請務必對照原課程逐字稿與授課投影片內容。"
   }
 };
 
@@ -811,6 +820,9 @@ let selectedGlossaryId = "powerbi";
 let transcriptSearchQuery = "";
 let activeSegmentIdx = -1;
 let copiedMsgIdx = -1;
+let cachedTermMatcher = { sourceTerms: null, surfaceToIdx: null, pattern: null };
+let pendingActiveRaf = 0;
+let pendingActiveTarget = null;
 
 function safeGetLang() {
   try {
@@ -1071,28 +1083,49 @@ function switchRightTab(tab) {
   });
 }
 
-function highlightTerms(text) {
-  const escapedHtml = esc(text);
-  const rawTerms = (aiData && Array.isArray(aiData.terms)) ? aiData.terms : [];
-  if (!rawTerms.length) return escapedHtml;
+function getCompiledTermMatcher() {
+  const rawTerms = (aiData && Array.isArray(aiData.terms)) ? aiData.terms : null;
+  if (!rawTerms || !rawTerms.length) {
+    cachedTermMatcher = { sourceTerms: null, surfaceToIdx: null, pattern: null };
+    return null;
+  }
+  if (cachedTermMatcher.sourceTerms === rawTerms && cachedTermMatcher.pattern) {
+    return cachedTermMatcher;
+  }
 
   const surfaceToIdx = new Map();
   rawTerms.forEach((termObj, origIdx) => {
     const forms = [termObj.term_zh, ...(Array.isArray(termObj.term_originals) ? termObj.term_originals : [])];
     forms.forEach(f => {
       const cleanForm = String(f || '').trim();
-      if (cleanForm && !surfaceToIdx.has(cleanForm)) {
-        surfaceToIdx.set(cleanForm, origIdx);
+      if (cleanForm) {
+        const escapedForm = esc(cleanForm);
+        if (!surfaceToIdx.has(escapedForm)) {
+          surfaceToIdx.set(escapedForm, origIdx);
+        }
       }
     });
   });
 
   const allForms = Array.from(surfaceToIdx.keys()).sort((a, b) => b.length - a.length);
-  if (!allForms.length) return escapedHtml;
+  if (!allForms.length) {
+    cachedTermMatcher = { sourceTerms: rawTerms, surfaceToIdx: null, pattern: null };
+    return null;
+  }
 
-  const pattern = new RegExp(allForms.map(f => esc(f).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
-  return escapedHtml.replace(pattern, match => {
-    const idx = surfaceToIdx.get(match);
+  const pattern = new RegExp(allForms.map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+  cachedTermMatcher = { sourceTerms: rawTerms, surfaceToIdx, pattern };
+  return cachedTermMatcher;
+}
+
+function highlightTerms(text, precompiledMatcher) {
+  const escapedHtml = esc(text);
+  const matcher = precompiledMatcher !== undefined ? precompiledMatcher : getCompiledTermMatcher();
+  if (!matcher || !matcher.pattern || !matcher.surfaceToIdx) return escapedHtml;
+
+  matcher.pattern.lastIndex = 0;
+  return escapedHtml.replace(matcher.pattern, match => {
+    const idx = matcher.surfaceToIdx.get(match);
     return idx !== undefined ? `<span class="term-badge" onclick="focusTerm(${idx})">${match}</span>` : match;
   });
 }
@@ -1133,13 +1166,17 @@ function renderEmptyCenter() {
     </div>`;
 }
 
-function highlightSearchInHtml(htmlStr, query) {
-  const q = String(query || '').trim();
-  if (!q) return htmlStr;
-  const escapedQ = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const rx = new RegExp(`(${escapedQ})`, 'gi');
+function highlightSearchInHtml(htmlStr, query, precompiledRx) {
+  const rx = precompiledRx || (() => {
+    const q = String(query || '').trim();
+    if (!q) return null;
+    const escapedQ = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(${escapedQ})`, 'gi');
+  })();
+  if (!rx) return htmlStr;
   return htmlStr.split(/(<[^>]+>)/g).map((chunk, i) => {
     if (i % 2 === 1) return chunk;
+    rx.lastIndex = 0;
     return chunk.replace(rx, '<mark class="bg-amber-400/30 text-amber-100 rounded px-0.5">$1</mark>');
   }).join('');
 }
@@ -1156,28 +1193,40 @@ function clearTranscriptSearch() {
   renderTranscript();
 }
 
-function syncActiveSubtitleSegment(currentTimeSec, autoScroll = true) {
-  const segs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : []);
-  if (!segs || !segs.length) return;
-  const tSec = Number(currentTimeSec);
-  if (!Number.isFinite(tSec)) return;
-
-  let foundIdx = -1;
-  for (let i = 0; i < segs.length; i++) {
-    const st = Number(segs[i].start) || 0;
-    const en = Number(segs[i].end) || st;
-    if (tSec >= st && tSec <= en + 0.15) {
-      foundIdx = i;
-      break;
+function findSegmentIndexAtTime(segs, tSec) {
+  if (!segs || !segs.length || !Number.isFinite(tSec)) return -1;
+  let lo = 0;
+  let hi = segs.length - 1;
+  let candidate = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const st = Number(segs[mid].start) || 0;
+    if (tSec >= st) {
+      candidate = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
     }
   }
-  if (foundIdx === activeSegmentIdx) return;
+  if (candidate < 0) return -1;
+  const st = Number(segs[candidate].start) || 0;
+  const en = Number(segs[candidate].end) || st;
+  if (tSec >= st && tSec <= en + 0.15) return candidate;
+  if (candidate > 0) {
+    const prevSt = Number(segs[candidate - 1].start) || 0;
+    const prevEn = Number(segs[candidate - 1].end) || prevSt;
+    if (tSec >= prevSt && tSec <= prevEn + 0.15) return candidate - 1;
+  }
+  return -1;
+}
 
+function applyActiveSegmentDom(nextIndex, autoScroll) {
+  if (nextIndex === activeSegmentIdx) return;
   if (activeSegmentIdx >= 0) {
     const prevEl = document.getElementById(`seg-card-${activeSegmentIdx}`);
     if (prevEl) prevEl.classList.remove('seg-active');
   }
-  activeSegmentIdx = foundIdx;
+  activeSegmentIdx = nextIndex;
   if (activeSegmentIdx >= 0) {
     const nextEl = document.getElementById(`seg-card-${activeSegmentIdx}`);
     if (nextEl) {
@@ -1191,6 +1240,29 @@ function syncActiveSubtitleSegment(currentTimeSec, autoScroll = true) {
         }
       }
     }
+  }
+}
+
+function syncActiveSubtitleSegment(currentTimeSec, autoScroll = true) {
+  const segs = (aiData && aiData.segments) ? aiData.segments : (asrData ? asrData.segments : []);
+  if (!segs || !segs.length) return;
+  const tSec = Number(currentTimeSec);
+  if (!Number.isFinite(tSec)) return;
+
+  const nextIndex = findSegmentIndexAtTime(segs, tSec);
+  if (nextIndex === activeSegmentIdx) return;
+
+  pendingActiveTarget = { nextIndex, autoScroll };
+  if (!pendingActiveRaf) {
+    const schedule = typeof window.requestAnimationFrame === 'function'
+      ? window.requestAnimationFrame.bind(window)
+      : (cb => cb());
+    pendingActiveRaf = schedule(() => {
+      pendingActiveRaf = 0;
+      const target = pendingActiveTarget;
+      pendingActiveTarget = null;
+      if (target) applyActiveSegmentDom(target.nextIndex, target.autoScroll);
+    });
   }
 }
 
@@ -1255,13 +1327,18 @@ function renderTranscript() {
     return;
   }
 
+  const termMatcher = (currentLayer === 2 && aiData) ? getCompiledTermMatcher() : null;
+  const searchRx = qTrim
+    ? new RegExp(`(${esc(qTrim).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi')
+    : null;
+
   box.innerHTML = indexed.map(({ s, origIdx }) => {
     const raw = s.text_raw || s.text || '';
     const clean = s.text_clean || raw;
     let content = (currentLayer === 2 && aiData)
-      ? highlightTerms(clean)
+      ? highlightTerms(clean, termMatcher)
       : `<span class="text-[#d4e8df]">${esc(raw)}</span>`;
-    if (qTrim) content = highlightSearchInHtml(content, qTrim);
+    if (searchRx) content = highlightSearchInHtml(content, qTrim, searchRx);
     const activeCls = origIdx === activeSegmentIdx ? ' seg-active' : '';
     return `
       <div id="seg-card-${origIdx}" data-seg-idx="${origIdx}" data-start="${Number(s.start)}" data-end="${Number(s.end)}" class="forest-card p-3.5 rounded-xl hover:border-emerald-400/45 transition${activeCls}">

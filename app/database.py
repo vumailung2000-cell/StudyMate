@@ -1,6 +1,7 @@
 """SQLite persistence for StudyMate lecture history and accumulated domain glossary."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import csv
 from datetime import datetime
 import io
@@ -25,12 +26,19 @@ def get_db_path(db_path: Path | str | None = None) -> Path:
     return DEFAULT_DB_PATH
 
 
-def _connect(db_path: Path | str | None = None) -> sqlite3.Connection:
+@contextmanager
+def _connect(db_path: Path | str | None = None):
     target = get_db_path(db_path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(target))
+    conn = sqlite3.connect(str(target), timeout=30.0)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def init_db(db_path: Path | str | None = None) -> Path:
@@ -49,6 +57,8 @@ def init_db(db_path: Path | str | None = None) -> Path:
                 enhanced_json TEXT,
                 slide_pages_json TEXT,
                 slide_keywords_json TEXT,
+                audio_sha256 TEXT,
+                pipeline_signature TEXT,
                 created_at TEXT NOT NULL
             );
 
@@ -73,6 +83,16 @@ def init_db(db_path: Path | str | None = None) -> Path:
             conn.execute("ALTER TABLE lectures ADD COLUMN slide_pages_json TEXT")
         if "slide_keywords_json" not in existing_cols:
             conn.execute("ALTER TABLE lectures ADD COLUMN slide_keywords_json TEXT")
+        if "audio_sha256" not in existing_cols:
+            conn.execute("ALTER TABLE lectures ADD COLUMN audio_sha256 TEXT")
+        if "pipeline_signature" not in existing_cols:
+            conn.execute("ALTER TABLE lectures ADD COLUMN pipeline_signature TEXT")
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_lectures_audio_cache
+            ON lectures (audio_sha256, pipeline_signature)
+            """
+        )
     return target
 
 
@@ -82,6 +102,8 @@ def save_lecture(
     enhanced_payload: dict[str, Any] | None = None,
     slide_pages: list[dict[str, Any]] | None = None,
     slide_keywords: list[str] | None = None,
+    audio_sha256: str | None = None,
+    pipeline_signature: str | None = None,
     db_path: Path | str | None = None,
 ) -> int:
     """Insert a lecture record with Layer 1 (and optional Layer 2 & slide) JSON."""
@@ -109,9 +131,10 @@ def save_lecture(
             """
             INSERT INTO lectures (
                 title, file_name, duration_seconds, language,
-                asr_json, enhanced_json, slide_pages_json, slide_keywords_json, created_at
+                asr_json, enhanced_json, slide_pages_json, slide_keywords_json,
+                audio_sha256, pipeline_signature, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 final_title,
@@ -122,10 +145,49 @@ def save_lecture(
                 enh_str,
                 slide_pages_str,
                 slide_keywords_str,
+                audio_sha256,
+                pipeline_signature,
                 now,
             ),
         )
         return int(cur.lastrowid)
+
+
+def find_cached_lecture(
+    audio_sha256: str,
+    pipeline_signature: str,
+    db_path: Path | str | None = None,
+) -> dict[str, Any] | None:
+    """Return latest cached lecture matching (audio_sha256, pipeline_signature) with non-empty ASR segments."""
+    if not audio_sha256 or not pipeline_signature:
+        return None
+    init_db(db_path)
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT id, asr_json
+            FROM lectures
+            WHERE audio_sha256 = ? AND pipeline_signature = ?
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (audio_sha256, pipeline_signature),
+        ).fetchone()
+    if row is None or not row["asr_json"]:
+        return None
+    try:
+        asr_data = json.loads(row["asr_json"])
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(asr_data, dict):
+        return None
+    segments = asr_data.get("segments")
+    if not isinstance(segments, list) or len(segments) == 0:
+        return None
+    return {
+        "id": int(row["id"]),
+        "asr": asr_data,
+    }
 
 
 def update_lecture_enhanced(
