@@ -234,9 +234,15 @@ def _parse_gemini_json(raw_text: str) -> Dict[str, Any]:
 
 
 def call_gemini_json(client: genai.Client, model_name: str, prompt: str, retries: int = 2) -> Dict[str, Any]:
-    # Put gemini-2.5-flash immediately after primary model so 429/503 fails over in <1s without retry loops
+    # Prefer stable Flash models immediately after primary model so 429/503/504 fails over in <1s
     fallback_chain = []
-    for m in [model_name, "gemini-2.5-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]:
+    for m in [
+        model_name,
+        "gemini-2.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.7-flash",
+    ]:
         if m and m not in fallback_chain:
             fallback_chain.append(m)
 
@@ -270,6 +276,7 @@ def call_gemini_json(client: genai.Client, model_name: str, prompt: str, retries
                     tok in msg_low
                     for tok in (
                         "503",
+                        "504",
                         "unavailable",
                         "404",
                         "not_found",
@@ -562,7 +569,7 @@ def _get_gemini_client() -> tuple[genai.Client, str]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key or api_key == "DAN_KEY_CUA_BAN_VAO_DAY":
         raise RuntimeError("Chưa cấu hình GEMINI_API_KEY trong file .env")
-    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    model_name = (os.getenv("GEMINI_MODEL") or "").strip() or "gemini-2.5-flash"
     return genai.Client(
         api_key=api_key,
         http_options=types.HttpOptions(timeout=_GEMINI_HTTP_TIMEOUT_MS),
